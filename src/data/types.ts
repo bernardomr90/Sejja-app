@@ -1,4 +1,5 @@
-// Tipos dos dados do app. Os dados de exemplo ficam em ./mock.ts.
+// Tipos dos dados do app. A configuração da casa fica em ./config.ts;
+// o conteúdo (aulas, posições, anotações, dúvidas, pesquisas) vem do banco (src/lib/data.ts).
 
 /** Data no formato ISO curto: "AAAA-MM-DD". */
 export type IsoDate = string;
@@ -12,18 +13,19 @@ export interface Academy {
   nextFitUrl: string;
 }
 
-export interface Student {
-  firstName: string;
-  fullName: string;
-}
-
-/** Aula da grade fixa (horário), usada em "Próximas aulas". */
-export interface ClassSession {
-  date: IsoDate;
+/** Horário fixo da grade semanal. */
+export interface ScheduleSlot {
+  /** 1 = segunda ... 6 = sábado. */
+  weekday: number;
   time: string; // "19:00"
   name: string; // "SEJJA Training"
-  coach: string;
-  durationMin: number;
+}
+
+/** Horário da grade numa data concreta (usado em "Próximas aulas"). */
+export interface ClassSession {
+  date: IsoDate;
+  time: string;
+  name: string;
 }
 
 export interface Principle {
@@ -44,7 +46,7 @@ export type PositionCategory =
   | "Finalização"
   | "Defesa";
 
-/** Posição/técnica da biblioteca do Método Raiz. */
+/** Posição/técnica da biblioteca do Método Raiz. Nasce no registro de uma aula. */
 export interface Position {
   id: string;
   name: string;
@@ -56,26 +58,38 @@ export interface Position {
 export interface LessonVideo {
   id: string;
   title: string;
-  /** Link do YouTube (vídeo "não listado"). Vazio nas aulas de exemplo. */
-  src?: string;
+  /** Link do YouTube (vídeo "não listado"). */
+  src: string;
   positionId?: string;
 }
 
-/** Registro do que foi ensinado numa aula (diário de aulas). */
-export interface Lesson {
+/** Um dia e turma em que a aula foi dada. */
+export interface LessonSession {
   id: string;
   date: IsoDate;
   time: string;
-  className: string; // "SEJJA Training"
-  coach: string;
+  className: string;
+}
+
+/** Registro do que foi ensinado (diário de aulas). O mesmo tema pode ser dado em vários dias e turmas. */
+export interface Lesson {
+  id: string;
   theme: string;
   summary: string;
-  positionIds: string[];
-  /** Posições novas criadas pelo professor nesta aula (ainda fora da biblioteca). */
-  customPositions?: Position[];
+  coach: string;
+  createdBy: string | null;
+  /** Da mais recente para a mais antiga. */
+  sessions: LessonSession[];
+  /** Na ordem em que foram ensinadas. */
+  positions: Position[];
   videos: LessonVideo[];
-  /** true = criada no aparelho (Fase 1), pode ser editada/excluída. */
-  local?: boolean;
+}
+
+/** Uma ocorrência de aula no diário (aula × dia/turma). */
+export interface LessonEntry {
+  key: string;
+  lesson: Lesson;
+  session: LessonSession;
 }
 
 /** Anotação do aluno sobre uma aula. */
@@ -89,16 +103,108 @@ export interface StudentNote {
 export interface Question {
   id: string;
   lessonId: string;
-  studentName: string;
+  userId: string;
+  /** Só aparece para professores. */
+  studentName: string | null;
   text: string;
-  createdAt: string; // ISO completo
+  createdAt: string;
+  answer: string | null;
+  answeredAt: string | null;
+  /** Resposta visível para todos os alunos na página da aula. */
+  isPublic: boolean;
 }
 
-export type Role = "aluno" | "professor";
+export type Role = "aluno" | "professor" | "admin";
 
-/** Sessão do usuário no aparelho. */
+/** Usuário conectado. */
 export interface Session {
+  id: string;
   email: string;
   name: string;
   role: Role;
+}
+
+export const isStaff = (s: Session | null | undefined) => s?.role === "professor" || s?.role === "admin";
+
+// ---------------------------------------------------------------------------
+// Pesquisa de satisfação
+// ---------------------------------------------------------------------------
+
+export type ClarityLevel = "bem" | "parte" | "nao";
+
+export interface LessonFeedback {
+  lessonId: string;
+  level: ClarityLevel;
+  positionIds: string[];
+  comment: string | null;
+}
+
+export interface MonthlySurvey {
+  id: string;
+  month: IsoDate;
+  rotatingQuestion: string;
+  answered: boolean;
+}
+
+export interface LessonClarity {
+  lessonId: string;
+  theme: string;
+  coach: string;
+  firstDate: IsoDate | null;
+  responses: number;
+  bem: number;
+  parte: number;
+  nao: number;
+}
+
+export interface PositionClarity {
+  positionId: string;
+  name: string;
+  category: string;
+  confused: number;
+}
+
+export interface FeedbackComment {
+  lessonId: string;
+  theme: string;
+  level: ClarityLevel;
+  comment: string;
+  createdAt: string;
+}
+
+export interface CoachClarity {
+  coach: string;
+  responses: number;
+  bem: number;
+}
+
+export interface SurveySummary {
+  surveyId: string;
+  month: IsoDate;
+  rotatingQuestion: string;
+  responses: number;
+  promoters: number;
+  passives: number;
+  detractors: number;
+  avgScore: number | null;
+}
+
+export interface SurveyComment {
+  surveyId: string;
+  month: IsoDate;
+  score: number;
+  improve: string | null;
+  rotatingAnswer: string | null;
+  createdAt: string;
+  contactName: string | null;
+  contactEmail: string | null;
+}
+
+/** Linha da lista de acessos (admin). */
+export interface AccessEntry {
+  email: string;
+  name: string | null;
+  role: Role;
+  joinedAt: string | null;
+  lastSeenAt: string | null;
 }

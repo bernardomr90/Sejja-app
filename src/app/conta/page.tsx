@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { PageHeader, SectionTitle } from "@/components/PageHeader";
-import { academy } from "@/data/mock";
-import { signOut, useSession } from "@/lib/localStore";
+import { useSession } from "@/components/AuthProvider";
+import { academy } from "@/data/config";
+import { signOut } from "@/lib/data";
 
 export default function AccountPage() {
   const session = useSession();
@@ -13,7 +14,7 @@ export default function AccountPage() {
   const rows = [
     { label: "Nome", value: session.name },
     { label: "E-mail", value: session.email },
-    { label: "Perfil", value: session.role === "professor" ? "Professor" : "Aluno" },
+    { label: "Perfil", value: { aluno: "Aluno", professor: "Professor", admin: "Professor (administração)" }[session.role] },
   ];
 
   return (
@@ -52,8 +53,7 @@ export default function AccountPage() {
       <button
         type="button"
         onClick={() => {
-          signOut();
-          router.replace("/entrar");
+          signOut().finally(() => router.replace("/entrar"));
         }}
         className="mt-10 w-full rounded-xl border border-line py-3.5 text-[15px] text-stone"
       >

@@ -1,18 +1,18 @@
 import Link from "next/link";
-import type { Lesson } from "@/data/types";
+import type { LessonEntry } from "@/data/types";
 import { formatLongDate } from "@/lib/dates";
-import { lessonHref, lessonPositions } from "@/lib/positions";
+import { lessonHref } from "@/lib/positions";
 
-export function LessonCard({ lesson, hasNote = false }: { lesson: Lesson; hasNote?: boolean }) {
-  const pos = lessonPositions(lesson);
+export function LessonCard({ entry, hasNote = false }: { entry: LessonEntry; hasNote?: boolean }) {
+  const { lesson, session } = entry;
   return (
     <Link
-      href={lessonHref(lesson.id)}
+      href={lessonHref(lesson.id, session.id)}
       className="block rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-graphite"
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-[12px] text-muted">
-          {formatLongDate(lesson.date)} · {lesson.time}
+          {formatLongDate(session.date)} · {session.time}
         </p>
         <span className="flex items-center gap-2">
           {lesson.videos.length > 0 && (
@@ -25,11 +25,11 @@ export function LessonCard({ lesson, hasNote = false }: { lesson: Lesson; hasNot
       </div>
       <h3 className="mt-2 text-[17px] font-medium leading-snug">{lesson.theme}</h3>
       <p className="mt-1 text-[13px] text-muted">
-        {lesson.className} · Prof. {lesson.coach}
+        {session.className} · Prof. {lesson.coach}
       </p>
-      {pos.length > 0 && (
+      {lesson.positions.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-1.5">
-          {pos.map((p) => (
+          {lesson.positions.map((p) => (
             <li key={p.id} className="rounded-full bg-graphite/60 px-2.5 py-1 text-[12px] text-stone">
               {p.name}
             </li>

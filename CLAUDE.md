@@ -25,18 +25,33 @@ App da SEJJA, academia boutique de jiu-jitsu e yoga na Lagoa, Rio de Janeiro
 
 ## Fase atual
 
-Fase 1: protótipo navegável, **sem login e sem banco de dados**. Todos os dados de
-exemplo ficam em `src/data/mock.ts` (tipos em `src/data/types.ts`). Telas e componentes
-não devem ter dados fixos no código; troque o mock e o app inteiro muda.
-O que é criado no app (aulas registradas pelo professor, anotações, favoritos, dúvidas)
-fica salvo **no próprio aparelho** via `src/lib/localStore.ts` (localStorage). Na Fase 2,
-esse módulo é trocado por API/banco, mantendo os mesmos hooks.
-**Vídeos:** o professor sobe o vídeo no YouTube como "não listado" e cola o link na
-aula; o app só guarda o link e incorpora o player (`src/lib/youtube.ts`). Escolha feita
-para manter custo zero de armazenamento e transmissão.
-Login simulado: `/entrar` imita o link por e-mail (Fase 2: Supabase, só e-mails
-autorizados). O perfil (aluno/professor) define se a aba Professor aparece.
-Nomes de alunos no mock são fictícios. Nunca use dados reais de alunos.
+Fase 2: app em uso real, com **login e banco de dados no Supabase** (plano gratuito,
+região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor; o arquivo
+é idempotente) e o passo a passo de configuração em `supabase/README.md`.
+- **Acesso:** só entra quem está em `allowed_emails` (um gatilho em `auth.users` recusa o
+  resto). Login sem senha, por **código de 6 dígitos** enviado por e-mail (o link mágico
+  não funciona no app instalado no iPhone). Papéis: `aluno`, `professor`, `admin`.
+  A administração (Luiza) gerencia a lista na aba Professor > Acessos.
+- **Permissões ficam no banco (RLS).** O cliente usa só a chave pública `anon`; nunca use
+  nem peça a `service_role`. Toda tabela nova precisa de RLS e políticas.
+- **Dados:** `src/lib/data.ts` (Supabase + React Query) expõe os hooks usados pelas telas.
+  O estado de login fica em `src/components/AuthProvider.tsx`. Variáveis de ambiente:
+  `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (sem elas o app mostra
+  "Configuração pendente" e o build continua funcionando).
+- **Configuração da casa** (academia, turmas, professores, grade semanal, Código SEJJA)
+  fica em `src/data/config.ts`; tipos em `src/data/types.ts`. Telas não têm dados fixos.
+- **Conteúdo nasce no app:** o professor registra a aula (um tema pode valer para vários
+  dias e turmas), e cada posição nova entra na biblioteca do Método Raiz. Não carregar
+  posições ou aulas inventadas no banco.
+- **Pesquisa de satisfação:** por aula (um toque: entendi bem / em parte / não entendi,
+  com as posições confusas) e mensal da academia (NPS + perguntas abertas). Professores
+  só veem agregados pelas views; o nome do aluno só aparece se ele autorizar contato.
+  Comparação entre professores: só admin.
+- **Aviso aos alunos:** pelo WhatsApp da turma (botão com mensagem pronta), não por push.
+- **Vídeos:** o professor sobe o vídeo no YouTube da SEJJA como "não listado" e cola o
+  link; o app só guarda o link e incorpora o player (`src/lib/youtube.ts`). Custo zero.
+- "Hoje" é sempre a data do Rio (`America/Sao_Paulo`), calculada no aparelho.
+- Nunca use dados reais de alunos em código, testes ou exemplos.
 
 ## Identidade visual (manual da marca, OKNI e Luiza Aché, jul/2026)
 
@@ -56,10 +71,11 @@ Nomes de alunos no mock são fictícios. Nunca use dados reais de alunos.
 
 - `src/app/`: rotas `/entrar` (login), `/conta` (minha conta), `/` (Início), `/aulas` (diário), `/aulas/ver?id=` (aula),
   `/tecnicas` (biblioteca do Método Raiz), `/caderno` (anotações e favoritos),
-  `/professor` (registrar aula, dúvidas), além de `manifest.ts` (PWA).
+  `/professor` (abas Aulas, Dúvidas, Pesquisa e Acessos), além de `manifest.ts` (PWA).
 - `src/components/`: componentes de UI reutilizáveis.
-- `src/data/`: tipos e dados de exemplo.
-- `src/lib/`: datas, posições e armazenamento local.
+- `src/data/`: tipos e configuração da casa.
+- `src/lib/`: Supabase e dados, datas, grade, WhatsApp e YouTube.
+- `supabase/`: banco (`schema.sql`) e guia de configuração.
 - `public/sw.js`: service worker mínimo (cache do app shell).
 
 ## Comandos

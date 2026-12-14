@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { ProfessorPanel } from "@/components/ProfessorPanel";
 
@@ -9,10 +10,12 @@ export default function ProfessorPage() {
     <>
       <PageHeader
         eyebrow="Visão do professor"
-        title="Registre o que foi ensinado."
-        subtitle="Posições, explicação e vídeo. A aula aparece no diário de todos os alunos."
+        title="Área do professor."
+        subtitle="Registre o que foi ensinado, responda às dúvidas e acompanhe a pesquisa."
       />
-      <ProfessorPanel />
+      <Suspense>
+        <ProfessorPanel />
+      </Suspense>
     </>
   );
 }

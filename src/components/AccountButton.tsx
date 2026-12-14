@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSession } from "@/lib/localStore";
+import { useSession } from "./AuthProvider";
 
 export function AccountButton() {
   const session = useSession();

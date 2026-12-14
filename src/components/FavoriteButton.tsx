@@ -1,6 +1,6 @@
 "use client";
 
-import { toggleFavorite, useFavorites } from "@/lib/localStore";
+import { toggleFavorite, useFavorites } from "@/lib/data";
 
 export function FavoriteButton({ positionId }: { positionId: string }) {
   const favs = useFavorites();
@@ -8,7 +8,7 @@ export function FavoriteButton({ positionId }: { positionId: string }) {
   return (
     <button
       type="button"
-      onClick={() => toggleFavorite(positionId)}
+      onClick={() => toggleFavorite(positionId).catch(() => {})}
       aria-pressed={on}
       aria-label={on ? "Remover dos favoritos" : "Salvar nos favoritos"}
       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors ${

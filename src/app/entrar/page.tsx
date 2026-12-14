@@ -2,27 +2,53 @@
 
 import { useState } from "react";
 import { Symbol } from "@/components/Logo";
-import { academy, coaches, student } from "@/data/mock";
-import type { Role } from "@/data/types";
-import { signIn } from "@/lib/localStore";
+import { academy } from "@/data/config";
+import { sendCode, verifyCode } from "@/lib/data";
+
+const input =
+  "w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-[16px] text-paper placeholder:text-muted focus:border-graphite focus:outline-none";
 
 export default function SignInPage() {
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<Role>("aluno");
-  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState<"email" | "code">("email");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return;
-    setSent(true);
+  const normalized = email.trim().toLowerCase();
+
+  async function requestCode(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(normalized)) return setError("Informe um e-mail válido.");
+    setBusy(true);
+    setError(null);
+    setInfo(null);
+    try {
+      await sendCode(normalized);
+      setStep("code");
+      setCode("");
+      if (step === "code") setInfo("Enviamos um novo código.");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function openLink() {
-    signIn({
-      email: email.trim().toLowerCase(),
-      name: role === "professor" ? coaches[0] : student.firstName,
-      role,
-    });
+  async function confirm(e: React.FormEvent) {
+    e.preventDefault();
+    const token = code.replace(/\D/g, "");
+    if (token.length !== 6) return setError("O código tem 6 dígitos.");
+    setBusy(true);
+    setError(null);
+    try {
+      await verifyCode(normalized, token);
+      // O AuthGate leva para o início assim que a sessão é confirmada.
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
   }
 
   return (
@@ -34,69 +60,93 @@ export default function SignInPage() {
           O que você aprendeu, aula a aula.
         </h1>
         <p className="mt-4 text-[15px] leading-relaxed text-stone">
-          Acesso exclusivo para alunos e professores da SEJJA. Use o e-mail cadastrado no Next Fit.
+          Acesso exclusivo para alunos e professores da SEJJA. Use o e-mail cadastrado na academia.
         </p>
 
-        {!sent ? (
-          <form onSubmit={submit} className="mt-10 space-y-3">
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-line p-1" role="radiogroup" aria-label="Perfil">
-              {(["aluno", "professor"] as Role[]).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  role="radio"
-                  aria-checked={role === r}
-                  onClick={() => setRole(r)}
-                  className={`rounded-lg py-2.5 text-[14px] transition-colors ${role === r ? "bg-paper font-medium text-ink" : "text-muted"}`}
-                >
-                  {r === "aluno" ? "Sou aluno" : "Sou professor"}
-                </button>
-              ))}
-            </div>
+        {step === "email" ? (
+          <form onSubmit={requestCode} className="mt-10 space-y-3" noValidate>
             <label className="block">
               <span className="sr-only">E-mail</span>
               <input
                 type="email"
                 inputMode="email"
                 autoComplete="email"
-                required
+                autoCapitalize="none"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError(null);
+                }}
                 placeholder="seu@email.com"
-                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-[16px] text-paper placeholder:text-muted focus:border-graphite focus:outline-none"
+                className={input}
               />
             </label>
-            <button type="submit" className="w-full rounded-xl bg-accent py-3.5 text-[15px] font-medium text-ink">
-              Receber link de acesso
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-xl bg-accent py-3.5 text-[15px] font-medium text-ink disabled:opacity-60"
+            >
+              {busy ? "Enviando..." : "Receber código de acesso"}
             </button>
-            <p className="pt-1 text-center text-[12px] text-muted">Sem senha. Enviamos um link para o seu e-mail.</p>
+            <p className="pt-1 text-center text-[12px] text-muted">Sem senha. Enviamos um código de 6 dígitos para o seu e-mail.</p>
           </form>
         ) : (
-          <div className="mt-10 rounded-2xl border border-line bg-surface p-6">
-            <p className="eyebrow">Verifique seu e-mail</p>
-            <p className="mt-3 text-[15px] leading-relaxed">
-              Enviamos um link de acesso para <span className="font-medium">{email.trim()}</span>. Abra o e-mail neste
-              celular e toque no link para entrar.
+          <form onSubmit={confirm} className="mt-10 space-y-3" noValidate>
+            <p className="text-[15px] leading-relaxed">
+              Enviamos um código para <span className="font-medium">{normalized}</span>. Digite abaixo.
             </p>
+            <label className="block">
+              <span className="sr-only">Código de 6 dígitos</span>
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                  setError(null);
+                }}
+                placeholder="000000"
+                className={`${input} text-center text-[24px] tracking-[0.5em] tabular-nums`}
+                autoFocus
+              />
+            </label>
             <button
-              type="button"
-              onClick={openLink}
-              className="mt-6 w-full rounded-xl bg-paper py-3.5 text-[15px] font-medium text-ink"
+              type="submit"
+              disabled={busy || code.length !== 6}
+              className="w-full rounded-xl bg-accent py-3.5 text-[15px] font-medium text-ink disabled:opacity-60"
             >
-              Abrir o link (demonstração)
+              {busy ? "Entrando..." : "Entrar"}
             </button>
-            <button type="button" onClick={() => setSent(false)} className="mt-3 w-full py-2 text-[13px] text-muted underline underline-offset-4">
-              Usar outro e-mail
-            </button>
-          </div>
+            <div className="flex justify-between pt-1 text-[13px] text-muted">
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("email");
+                  setError(null);
+                  setInfo(null);
+                }}
+                className="underline underline-offset-4"
+              >
+                Usar outro e-mail
+              </button>
+              <button type="button" onClick={() => requestCode()} disabled={busy} className="underline underline-offset-4">
+                Enviar novo código
+              </button>
+            </div>
+            <p className="text-[12px] leading-relaxed text-muted">Não chegou? Confira a caixa de spam. O código vale por 1 hora.</p>
+          </form>
         )}
+
+        {error && (
+          <p role="alert" className="mt-4 text-[14px] leading-relaxed text-[#C38E55]">
+            {error}
+          </p>
+        )}
+        {info && !error && <p className="mt-4 text-[14px] text-stone">{info}</p>}
       </div>
 
-      <p className="mt-10 text-center text-[11px] leading-relaxed text-muted">
-        Protótipo: nenhum e-mail é enviado e qualquer endereço entra.
-        <br />
-        {academy.address}
-      </p>
+      <p className="mt-10 text-center text-[11px] leading-relaxed text-muted">{academy.address}</p>
     </div>
   );
 }

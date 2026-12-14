@@ -1,12 +1,14 @@
 # SEJJA App
 
-Protótipo (Fase 1) do app da SEJJA: PWA mobile-first em Next.js + TypeScript + Tailwind.
-Sem login e sem banco de dados; os dados de exemplo ficam em `src/data/mock.ts`.
+Diário de aulas da SEJJA: PWA mobile-first em Next.js + TypeScript + Tailwind, com login
+e banco de dados no Supabase.
 
 ```bash
 npm install
-npm run dev     # http://localhost:3000
+cp .env.example .env.local   # preencha com a URL e a chave anon do Supabase
+npm run dev                  # http://localhost:3000
 npm run build
 ```
 
-Regras do projeto: veja `CLAUDE.md`.
+- Configuração do Supabase, do e-mail e da Vercel: `supabase/README.md`.
+- Regras do projeto: `CLAUDE.md`.

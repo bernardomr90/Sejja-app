@@ -3,31 +3,72 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PositionDetail } from "./PositionDetail";
-import { categories } from "@/data/mock";
+import { Empty, ErrorBox, Loading } from "./States";
+import { categories } from "@/data/config";
 import { formatShortDate } from "@/lib/dates";
-import { useFavorites, useLessons } from "@/lib/localStore";
-import { allPositions, lessonHref } from "@/lib/positions";
+import { useFavorites, useLessons, usePositions } from "@/lib/data";
+import { lessonHref } from "@/lib/positions";
 
+const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+/** Biblioteca do Método Raiz: nasce das aulas registradas e cresce com elas. */
 export function TechniqueLibrary() {
+  const positions = usePositions();
   const lessons = useLessons();
   const favs = useFavorites();
   const [onlyFavs, setOnlyFavs] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const ready = !positions.isPending && !lessons.isPending;
 
   // Link vindo do Caderno (/tecnicas#id): abre e rola até a posição.
   useEffect(() => {
+    if (!ready) return;
     const id = decodeURIComponent(window.location.hash.slice(1));
     const el = id ? document.getElementById(id) : null;
     if (el instanceof HTMLDetailsElement) {
       el.open = true;
       el.scrollIntoView({ block: "start" });
     }
-  }, []);
+  }, [ready]);
 
-  const list = allPositions(lessons).filter((p) => !onlyFavs || favs.includes(p.id));
+  if (!ready) return <Loading />;
+  const error = positions.error ?? lessons.error;
+  if (error)
+    return (
+      <ErrorBox
+        error={error}
+        retry={() => {
+          positions.refetch();
+          lessons.refetch();
+        }}
+      />
+    );
+
+  const all = positions.data ?? [];
+  if (all.length === 0)
+    return (
+      <Empty>
+        A biblioteca cresce com as aulas. Cada posição registrada pelo professor entra aqui, com o passo a passo e as aulas
+        em que apareceu.
+      </Empty>
+    );
+
+  const q = norm(query.trim());
+  const list = all.filter((p) => (!onlyFavs || favs.includes(p.id)) && (!q || norm(p.name).includes(q)));
+  const allLessons = lessons.data ?? [];
 
   return (
     <>
-      <div className="flex gap-2">
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Buscar posição"
+        aria-label="Buscar posição"
+        className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-[15px] text-paper placeholder:text-muted focus:border-graphite focus:outline-none"
+      />
+      <div className="mt-3 flex gap-2">
         {[
           { label: "Todas", value: false },
           { label: `Favoritas${favs.length ? ` (${favs.length})` : ""}`, value: true },
@@ -47,7 +88,7 @@ export function TechniqueLibrary() {
 
       {list.length === 0 && (
         <p className="mt-10 text-center text-[14px] text-muted">
-          Nenhuma favorita ainda. Toque no marcador de uma posição para salvá-la aqui.
+          {onlyFavs ? "Nenhuma favorita ainda. Toque no marcador de uma posição para salvá-la aqui." : "Nenhuma posição encontrada."}
         </p>
       )}
 
@@ -62,7 +103,7 @@ export function TechniqueLibrary() {
             </h2>
             <div className="divide-y divide-line rounded-2xl border border-line">
               {items.map((p) => {
-                const seenIn = lessons.filter((l) => l.positionIds.includes(p.id));
+                const seenIn = allLessons.filter((l) => l.positions.some((x) => x.id === p.id));
                 return (
                   <details key={p.id} id={p.id} className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
@@ -90,7 +131,9 @@ export function TechniqueLibrary() {
                                     {l.theme}
                                     {l.videos.length > 0 && <span className="ml-2 text-[11px] uppercase tracking-[0.12em] text-accent">vídeo</span>}
                                   </span>
-                                  <span className="shrink-0 tabular-nums text-muted">{formatShortDate(l.date)}</span>
+                                  {l.sessions[0] && (
+                                    <span className="shrink-0 tabular-nums text-muted">{formatShortDate(l.sessions[0].date)}</span>
+                                  )}
                                 </Link>
                               </li>
                             ))}

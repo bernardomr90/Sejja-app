@@ -1,42 +1,47 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { student } from "@/data/mock";
-import { saveNote, sendQuestion, useNotes } from "@/lib/localStore";
+import { saveNote, useNotes } from "@/lib/data";
 
 export function NoteEditor({ lessonId }: { lessonId: string }) {
   const notes = useNotes();
-  const stored = notes[lessonId]?.text ?? "";
-  const [text, setText] = useState(stored);
-  const [status, setStatus] = useState<"idle" | "saved">("idle");
-  const [sent, setSent] = useState(false);
+  const [text, setText] = useState("");
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loaded = useRef(false);
+  const touched = useRef(false);
 
-  // Carrega a anotação salva quando o armazenamento local fica disponível.
+  // Carrega a anotação salva quando chega do banco (sem sobrescrever o que já foi digitado).
+  const stored = notes.data?.[lessonId]?.text;
   useEffect(() => {
-    if (!loaded.current && stored) {
-      setText(stored);
-      loaded.current = true;
-    }
+    if (!touched.current && stored !== undefined) setText(stored);
   }, [stored]);
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
 
   function onChange(value: string) {
     setText(value);
-    loaded.current = true;
+    touched.current = true;
     setStatus("idle");
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      saveNote(lessonId, value);
-      setStatus("saved");
-    }, 500);
+    timer.current = setTimeout(async () => {
+      setStatus("saving");
+      try {
+        await saveNote(lessonId, value);
+        setStatus("saved");
+      } catch {
+        setStatus("error");
+      }
+    }, 800);
   }
 
-  function ask() {
-    if (!text.trim()) return;
-    sendQuestion({ lessonId, studentName: student.fullName, text: text.trim() });
-    setSent(true);
-  }
+  const message = {
+    idle: "Só você vê as suas anotações.",
+    saving: "Salvando...",
+    saved: "Salvo.",
+    error: "Não foi possível salvar. Verifique a conexão.",
+  }[status];
 
   return (
     <div>
@@ -44,22 +49,13 @@ export function NoteEditor({ lessonId }: { lessonId: string }) {
         value={text}
         onChange={(e) => onChange(e.target.value)}
         rows={5}
-        placeholder="O que você quer lembrar desta aula? Detalhes, sensações, dúvidas."
-        className="w-full resize-y rounded-2xl border border-line bg-surface p-4 text-[15px] leading-relaxed text-paper placeholder:text-muted focus:border-graphite focus:outline-none"
+        disabled={notes.isPending}
+        placeholder="O que você quer lembrar desta aula? Detalhes, sensações, ajustes."
+        className="w-full resize-y rounded-2xl border border-line bg-surface p-4 text-[15px] leading-relaxed text-paper placeholder:text-muted focus:border-graphite focus:outline-none disabled:opacity-60"
       />
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <p className="text-[12px] text-muted" aria-live="polite">
-          {status === "saved" ? "Salvo neste aparelho." : "As anotações são só suas."}
-        </p>
-        <button
-          type="button"
-          onClick={ask}
-          disabled={!text.trim() || sent}
-          className="rounded-full border border-graphite px-3.5 py-1.5 text-[13px] text-stone transition-colors enabled:hover:border-stone disabled:opacity-40"
-        >
-          {sent ? "Dúvida enviada" : "Enviar como dúvida"}
-        </button>
-      </div>
+      <p className={`mt-2 text-[12px] ${status === "error" ? "text-[#C38E55]" : "text-muted"}`} aria-live="polite">
+        {message}
+      </p>
     </div>
   );
 }
