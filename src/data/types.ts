@@ -56,10 +56,8 @@ export interface Position {
 export interface LessonVideo {
   id: string;
   title: string;
-  /** URL pública (YouTube/Vimeo embed ou arquivo). */
+  /** Link do YouTube (vídeo "não listado"). Vazio nas aulas de exemplo. */
   src?: string;
-  /** Id do vídeo salvo no aparelho (IndexedDB), enviado pela galeria. */
-  localId?: string;
   positionId?: string;
 }
 

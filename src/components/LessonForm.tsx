@@ -1,27 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { categories, classNames, coaches, positions as library, today } from "@/data/mock";
 import type { Lesson, LessonVideo, Position, PositionCategory } from "@/data/types";
-import { deleteVideo, newId, saveLesson, storeVideo, useVideoUrl } from "@/lib/localStore";
+import { newId, saveLesson } from "@/lib/localStore";
+import { youTubeId, youTubeThumb } from "@/lib/youtube";
 
 const field =
   "w-full rounded-xl border border-line bg-surface px-4 py-3 text-[15px] text-paper placeholder:text-muted focus:border-graphite focus:outline-none";
 const label = "mb-1.5 block text-[12px] font-medium text-muted";
 
-/** Vídeo no formulário: já salvo (localId/src) ou recém-escolhido na galeria (file). */
-type DraftVideo = LessonVideo & { file?: File; preview?: string };
 
 function lines(s: string) {
   return s
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-}
-
-function StoredPreview({ localId }: { localId: string }) {
-  const { url } = useVideoUrl(localId);
-  return url ? <video src={url} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : null;
 }
 
 export function LessonForm({
@@ -41,12 +35,12 @@ export function LessonForm({
   const [summary, setSummary] = useState(initial?.summary ?? "");
   const [positionIds, setPositionIds] = useState<string[]>(initial?.positionIds ?? []);
   const [custom, setCustom] = useState<Position[]>(initial?.customPositions ?? []);
-  const [videos, setVideos] = useState<DraftVideo[]>(initial?.videos ?? []);
-  const [removedVideos, setRemovedVideos] = useState<string[]>([]);
+  const [videos, setVideos] = useState<LessonVideo[]>(initial?.videos ?? []);
+  const [link, setLink] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [newPos, setNewPos] = useState({ name: "", category: "Guarda" as PositionCategory, steps: "", mistakes: "" });
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const allPositions = useMemo(() => [...library, ...custom], [custom]);
@@ -56,11 +50,6 @@ export function LessonForm({
         .filter((p) => !positionIds.includes(p.id) && p.name.toLowerCase().includes(search.trim().toLowerCase()))
         .slice(0, 6)
     : [];
-
-  // Libera as prévias criadas para arquivos novos ao sair do formulário.
-  const videosRef = useRef(videos);
-  videosRef.current = videos;
-  useEffect(() => () => videosRef.current.forEach((v) => v.preview && URL.revokeObjectURL(v.preview)), []);
 
   function addPosition(id: string) {
     setPositionIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
@@ -82,54 +71,34 @@ export function LessonForm({
     setShowNew(false);
   }
 
-  function pickVideos(files: FileList | null) {
-    if (!files) return;
-    const added: DraftVideo[] = [...files].map((file) => ({
-      id: newId("v"),
-      title: file.name.replace(/\.[^.]+$/, ""),
-      file,
-      preview: URL.createObjectURL(file),
-    }));
-    setVideos((v) => [...v, ...added]);
+  function addVideo() {
+    const id = youTubeId(link);
+    if (!id) return setLinkError("Link não reconhecido. Copie o link de compartilhamento do vídeo no YouTube.");
+    setVideos((v) => [...v, { id: newId("v"), title: theme.trim() || "Vídeo da aula", src: `https://youtu.be/${id}` }]);
+    setLink("");
+    setLinkError(null);
   }
 
-  function removeVideo(v: DraftVideo) {
-    if (v.preview) URL.revokeObjectURL(v.preview);
-    if (v.localId) setRemovedVideos((r) => [...r, v.localId!]);
-    setVideos((list) => list.filter((x) => x.id !== v.id));
-  }
-
-  async function submit(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!theme.trim()) return setError("Informe o tema da aula.");
-    setSaving(true);
+    if (link.trim()) return setError("Toque em \"Adicionar\" para incluir o link do vídeo, ou apague o campo.");
     setError(null);
-    try {
-      const finalVideos: LessonVideo[] = [];
-      for (const v of videos) {
-        const localId = v.file ? await storeVideo(v.file) : v.localId;
-        finalVideos.push({ id: v.id, title: v.title.trim() || "Vídeo da aula", src: v.src, localId, positionId: v.positionId || undefined });
-      }
-      for (const id of removedVideos) await deleteVideo(id);
-      const lesson: Lesson = {
-        id: initial?.id ?? newId("l"),
-        date,
-        time,
-        className,
-        coach,
-        theme: theme.trim(),
-        summary: summary.trim(),
-        positionIds,
-        customPositions: custom.filter((p) => positionIds.includes(p.id)),
-        videos: finalVideos,
-        local: true,
-      };
-      saveLesson(lesson);
-      onDone(lesson);
-    } catch {
-      setError("Não foi possível salvar o vídeo neste aparelho. Tente um arquivo menor.");
-      setSaving(false);
-    }
+    const lesson: Lesson = {
+      id: initial?.id ?? newId("l"),
+      date,
+      time,
+      className,
+      coach,
+      theme: theme.trim(),
+      summary: summary.trim(),
+      positionIds,
+      customPositions: custom.filter((p) => positionIds.includes(p.id)),
+      videos: videos.map((v) => ({ ...v, title: v.title.trim() || "Vídeo da aula", positionId: v.positionId || undefined })),
+      local: true,
+    };
+    saveLesson(lesson);
+    onDone(lesson);
   }
 
   return (
@@ -274,11 +243,9 @@ export function LessonForm({
             {videos.map((v) => (
               <li key={v.id} className="flex gap-3 rounded-2xl border border-line p-3">
                 <div className="h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-graphite">
-                  {v.preview ? (
-                    <video src={v.preview} muted playsInline preload="metadata" className="h-full w-full object-cover" />
-                  ) : v.localId ? (
-                    <StoredPreview localId={v.localId} />
-                  ) : null}
+                  {v.src && youTubeId(v.src) && (
+                    <img src={youTubeThumb(youTubeId(v.src)!)} alt="" className="h-full w-full object-cover" />
+                  )}
                 </div>
                 <div className="min-w-0 flex-1 space-y-2">
                   <input
@@ -301,7 +268,7 @@ export function LessonForm({
                         </option>
                       ))}
                     </select>
-                    <button type="button" onClick={() => removeVideo(v)} className="shrink-0 text-[12px] text-muted underline underline-offset-4">
+                    <button type="button" onClick={() => setVideos((list) => list.filter((x) => x.id !== v.id))} className="shrink-0 text-[12px] text-muted underline underline-offset-4">
                       Remover
                     </button>
                   </div>
@@ -310,25 +277,43 @@ export function LessonForm({
             ))}
           </ul>
         )}
-        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-graphite px-4 py-5 text-[14px] text-stone transition-colors hover:border-stone">
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
-            <path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14" />
-          </svg>
-          Escolher vídeo da galeria
+        <div className="flex gap-2">
           <input
-            type="file"
-            accept="video/*"
-            multiple
-            className="sr-only"
+            type="url"
+            inputMode="url"
+            value={link}
             onChange={(e) => {
-              pickVideos(e.target.files);
-              e.target.value = "";
+              setLink(e.target.value);
+              setLinkError(null);
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addVideo();
+              }
+            }}
+            placeholder="Cole o link do YouTube"
+            aria-label="Link do vídeo no YouTube"
+            className={`${field} min-w-0 flex-1`}
           />
-        </label>
-        <p className="mt-2 text-[12px] leading-relaxed text-muted">
-          Protótipo: o vídeo fica salvo neste aparelho. Na versão com servidor, ele vai para a nuvem e chega aos alunos.
-        </p>
+          <button
+            type="button"
+            onClick={addVideo}
+            disabled={!link.trim()}
+            className="shrink-0 rounded-xl bg-paper px-4 text-[14px] font-medium text-ink disabled:opacity-40"
+          >
+            Adicionar
+          </button>
+        </div>
+        {linkError && <p className="mt-2 text-[13px] text-[#C38E55]">{linkError}</p>}
+        <details className="mt-3 rounded-xl border border-line px-4 py-3 text-[13px] leading-relaxed text-muted">
+          <summary className="cursor-pointer text-stone">Como subir o vídeo</summary>
+          <ol className="mt-2 list-decimal space-y-1 pl-4">
+            <li>No app do YouTube, toque em + e escolha o vídeo da galeria.</li>
+            <li>Em visibilidade, marque <span className="text-stone">Não listado</span>. Só quem tem o link assiste.</li>
+            <li>Depois de publicar, toque em Compartilhar, copie o link e cole aqui.</li>
+          </ol>
+        </details>
       </div>
 
       {error && <p className="text-[14px] text-[#C38E55]">{error}</p>}
@@ -336,10 +321,9 @@ export function LessonForm({
       <div className="flex gap-3 pt-2">
         <button
           type="submit"
-          disabled={saving}
           className="flex-1 rounded-xl bg-accent px-4 py-3.5 text-[15px] font-medium text-ink disabled:opacity-60"
         >
-          {saving ? "Salvando…" : initial ? "Salvar alterações" : "Publicar aula"}
+          {initial ? "Salvar alterações" : "Publicar aula"}
         </button>
         <button type="button" onClick={onCancel} className="rounded-xl border border-line px-4 py-3.5 text-[15px] text-stone">
           Cancelar

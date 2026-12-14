@@ -1,11 +1,11 @@
 "use client";
 
 // Armazenamento no aparelho (Fase 1, sem servidor).
-// - Aulas criadas, anotações, favoritos e dúvidas: localStorage.
-// - Vídeos enviados da galeria: IndexedDB (localStorage tem limite de ~5 MB).
+// Aulas criadas, anotações, favoritos e dúvidas ficam em localStorage.
+// Os vídeos ficam no YouTube (não listado); aqui só guardamos o link.
 // Na Fase 2 este módulo é trocado por chamadas à API/banco, mantendo os hooks.
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { lessons as mockLessons, sampleQuestions } from "@/data/mock";
 import type { Lesson, Question, StudentNote } from "@/data/types";
 
@@ -103,14 +103,11 @@ export function saveLesson(lesson: Lesson) {
   write(KEYS.lessons, next);
 }
 
-export async function deleteLesson(id: string) {
-  const local = read(KEYS.lessons, EMPTY_LESSONS);
-  const lesson = local.find((l) => l.id === id);
+export function deleteLesson(id: string) {
   write(
     KEYS.lessons,
-    local.filter((l) => l.id !== id),
+    read(KEYS.lessons, EMPTY_LESSONS).filter((l) => l.id !== id),
   );
-  for (const v of lesson?.videos ?? []) if (v.localId) await deleteVideo(v.localId);
 }
 
 // ---------------------------------------------------------------------------
@@ -162,64 +159,6 @@ export function sendQuestion(q: Omit<Question, "id" | "createdAt">) {
     { ...q, id: newId("q"), createdAt: new Date().toISOString() },
     ...local,
   ]);
-}
-
-// ---------------------------------------------------------------------------
-// Vídeos (IndexedDB)
-// ---------------------------------------------------------------------------
-
-const DB_NAME = "sejja";
-const STORE = "videos";
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const req = fn(db.transaction(STORE, mode).objectStore(STORE));
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-export async function storeVideo(file: Blob): Promise<string> {
-  const id = newId("vid");
-  await tx("readwrite", (s) => s.put(file, id));
-  return id;
-}
-
-export function deleteVideo(id: string) {
-  return tx("readwrite", (s) => s.delete(id));
-}
-
-/** URL tocável para um vídeo salvo no aparelho. */
-export function useVideoUrl(localId?: string): { url: string | null; missing: boolean } {
-  const [state, setState] = useState<{ url: string | null; missing: boolean }>({ url: null, missing: false });
-  useEffect(() => {
-    if (!localId) return;
-    let url: string | null = null;
-    let alive = true;
-    tx<Blob | undefined>("readonly", (s) => s.get(localId))
-      .then((blob) => {
-        if (!alive) return;
-        if (!blob) return setState({ url: null, missing: true });
-        url = URL.createObjectURL(blob);
-        setState({ url, missing: false });
-      })
-      .catch(() => alive && setState({ url: null, missing: true }));
-    return () => {
-      alive = false;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [localId]);
-  return state;
 }
 
 // ---------------------------------------------------------------------------

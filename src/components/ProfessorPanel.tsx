@@ -43,7 +43,7 @@ export function ProfessorPanel() {
       >
         <span>
           <span className="block text-[17px] font-semibold">Registrar aula</span>
-          <span className="mt-0.5 block text-[13px] text-graphite/70">Tema, posições e vídeo da galeria</span>
+          <span className="mt-0.5 block text-[13px] text-graphite/70">Tema, posições e link do vídeo</span>
         </span>
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-xl text-paper" aria-hidden>
           +

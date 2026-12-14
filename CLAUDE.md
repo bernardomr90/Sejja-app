@@ -12,7 +12,7 @@ App da SEJJA, academia boutique de jiu-jitsu e yoga na Lagoa, Rio de Janeiro
   (executivos, advogados, empreendedores, 25–50 anos). Sem gírias, sem exclamações em
   excesso, sem emojis. A marca "não mente nem conta vantagens".
 - **Foco do app: diário de aulas.** O professor registra o que ensinou em cada aula
-  (tema, explicação, posições, vídeo enviado da galeria). O aluno vê o que aprendeu,
+  (tema, explicação, posições e link do vídeo no YouTube). O aluno vê o que aprendeu,
   assiste ao vídeo, faz anotações e, se faltou, consulta depois o que perdeu.
 - **Next Fit é o sistema de gestão.** Pagamento, contratos, check-in, **presenças,
   graduação e graus** ficam só no Next Fit (não há API pública; não duplicar lançamentos).
@@ -29,9 +29,11 @@ Fase 1: protótipo navegável, **sem login e sem banco de dados**. Todos os dado
 exemplo ficam em `src/data/mock.ts` (tipos em `src/data/types.ts`). Telas e componentes
 não devem ter dados fixos no código; troque o mock e o app inteiro muda.
 O que é criado no app (aulas registradas pelo professor, anotações, favoritos, dúvidas)
-fica salvo **no próprio aparelho** via `src/lib/localStore.ts`: localStorage para dados
-e IndexedDB para os vídeos. Na Fase 2, esse módulo é trocado por API/banco e vídeo na
-nuvem, mantendo os mesmos hooks.
+fica salvo **no próprio aparelho** via `src/lib/localStore.ts` (localStorage). Na Fase 2,
+esse módulo é trocado por API/banco, mantendo os mesmos hooks.
+**Vídeos:** o professor sobe o vídeo no YouTube como "não listado" e cola o link na
+aula; o app só guarda o link e incorpora o player (`src/lib/youtube.ts`). Escolha feita
+para manter custo zero de armazenamento e transmissão.
 Nomes de alunos no mock são fictícios. Nunca use dados reais de alunos.
 
 ## Identidade visual (manual da marca, OKNI e Luiza Aché, jul/2026)

@@ -1,10 +1,6 @@
-"use client";
-
 import { Symbol } from "./Logo";
-import { useVideoUrl } from "@/lib/localStore";
 import type { LessonVideo } from "@/data/types";
-
-const isEmbed = (src: string) => /youtube\.com|youtu\.be|vimeo\.com/.test(src);
+import { youTubeEmbedUrl, youTubeId } from "@/lib/youtube";
 
 function Placeholder({ text }: { text: string }) {
   return (
@@ -16,30 +12,26 @@ function Placeholder({ text }: { text: string }) {
 }
 
 export function VideoBlock({ video }: { video?: LessonVideo }) {
-  const { url, missing } = useVideoUrl(video?.localId);
-  const src = video?.src || url;
+  const id = video?.src ? youTubeId(video.src) : null;
 
   return (
     <figure>
       <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-surface">
-        {src && isEmbed(src) ? (
+        {id ? (
           <iframe
-            src={src}
+            src={youTubeEmbedUrl(id)}
             title={video?.title ?? "Vídeo da aula"}
             className="absolute inset-0 h-full w-full"
             allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
           />
-        ) : src ? (
-          <video src={src} controls playsInline preload="metadata" className="absolute inset-0 h-full w-full bg-ink object-contain" />
         ) : (
           <Placeholder
             text={
-              missing
-                ? "Este vídeo foi enviado em outro aparelho."
-                : video
-                  ? "Vídeo de exemplo. No app real, aqui toca o vídeo enviado pelo professor."
-                  : "Sem vídeo nesta aula."
+              video
+                ? "Vídeo de exemplo. No app real, aqui toca o vídeo do YouTube enviado pelo professor."
+                : "Sem vídeo nesta aula."
             }
           />
         )}
