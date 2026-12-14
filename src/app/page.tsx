@@ -2,6 +2,7 @@ import { Card } from "@/components/Card";
 import { Greeting } from "@/components/Greeting";
 import { LatestLesson } from "@/components/LatestLesson";
 import { SectionTitle } from "@/components/PageHeader";
+import { AccountButton } from "@/components/AccountButton";
 import { Wordmark } from "@/components/Logo";
 import { academy, codePrinciples, currentPrincipleIndex, student, today, upcomingClasses } from "@/data/mock";
 import { formatDayMonth, relativeDay } from "@/lib/dates";
@@ -13,10 +14,13 @@ export default function HomePage() {
   return (
     <>
       <header className="pt-safe mb-10">
-        <Wordmark className="mb-12" />
+        <div className="mb-12 flex items-center justify-between">
+          <Wordmark />
+          <AccountButton />
+        </div>
         <p className="eyebrow mb-3">{formatDayMonth(today)}</p>
         <h1 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.02em]">
-          <Greeting name={student.firstName} />
+          <Greeting fallbackName={student.firstName} />
         </h1>
       </header>
 

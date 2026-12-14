@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { useSession } from "@/lib/localStore";
 
 const icon = (d: ReactNode) => (
   <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -20,6 +21,10 @@ const items = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const session = useSession();
+  if (!session || pathname === "/entrar") return null;
+  // A aba Professor só aparece para professores.
+  const visible = items.filter((i) => i.href !== "/professor" || session.role === "professor");
   return (
     <nav
       aria-label="Navegação principal"
@@ -27,7 +32,7 @@ export function BottomNav() {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <ul className="mx-auto flex max-w-[480px] justify-between px-3">
-        {items.map((item) => {
+        {visible.map((item) => {
           const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           return (
             <li key={item.href} className="flex-1">

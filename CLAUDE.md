@@ -34,6 +34,8 @@ esse módulo é trocado por API/banco, mantendo os mesmos hooks.
 **Vídeos:** o professor sobe o vídeo no YouTube como "não listado" e cola o link na
 aula; o app só guarda o link e incorpora o player (`src/lib/youtube.ts`). Escolha feita
 para manter custo zero de armazenamento e transmissão.
+Login simulado: `/entrar` imita o link por e-mail (Fase 2: Supabase, só e-mails
+autorizados). O perfil (aluno/professor) define se a aba Professor aparece.
 Nomes de alunos no mock são fictícios. Nunca use dados reais de alunos.
 
 ## Identidade visual (manual da marca, OKNI e Luiza Aché, jul/2026)
@@ -52,7 +54,7 @@ Nomes de alunos no mock são fictícios. Nunca use dados reais de alunos.
 
 ## Estrutura
 
-- `src/app/`: rotas `/` (Início), `/aulas` (diário), `/aulas/ver?id=` (aula),
+- `src/app/`: rotas `/entrar` (login), `/conta` (minha conta), `/` (Início), `/aulas` (diário), `/aulas/ver?id=` (aula),
   `/tecnicas` (biblioteca do Método Raiz), `/caderno` (anotações e favoritos),
   `/professor` (registrar aula, dúvidas), além de `manifest.ts` (PWA).
 - `src/components/`: componentes de UI reutilizáveis.

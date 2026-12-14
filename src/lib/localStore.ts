@@ -7,13 +7,14 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { lessons as mockLessons, sampleQuestions } from "@/data/mock";
-import type { Lesson, Question, StudentNote } from "@/data/types";
+import type { Lesson, Question, Session, StudentNote } from "@/data/types";
 
 const KEYS = {
   lessons: "sejja.lessons",
   notes: "sejja.notes",
   favorites: "sejja.favorites",
   questions: "sejja.questions",
+  session: "sejja.session",
 } as const;
 type Key = (typeof KEYS)[keyof typeof KEYS];
 
@@ -159,6 +160,25 @@ export function sendQuestion(q: Omit<Question, "id" | "createdAt">) {
     { ...q, id: newId("q"), createdAt: new Date().toISOString() },
     ...local,
   ]);
+}
+
+// ---------------------------------------------------------------------------
+// Sessão (Fase 1: simulada; na Fase 2, login por link no e-mail)
+// ---------------------------------------------------------------------------
+
+const NO_SESSION: Session | null = null;
+
+export function useSession(): Session | null {
+  return useStored<Session | null>(KEYS.session, NO_SESSION);
+}
+
+export function signIn(session: Session) {
+  write(KEYS.session, session);
+}
+
+export function signOut() {
+  window.localStorage.removeItem(KEYS.session);
+  listeners.forEach((l) => l());
 }
 
 // ---------------------------------------------------------------------------

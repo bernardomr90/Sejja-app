@@ -93,3 +93,12 @@ export interface Question {
   text: string;
   createdAt: string; // ISO completo
 }
+
+export type Role = "aluno" | "professor";
+
+/** Sessão do usuário no aparelho. */
+export interface Session {
+  email: string;
+  name: string;
+  role: Role;
+}

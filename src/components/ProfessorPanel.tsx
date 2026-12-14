@@ -7,7 +7,7 @@ import { LessonForm } from "./LessonForm";
 import { SectionTitle } from "./PageHeader";
 import type { Lesson } from "@/data/types";
 import { formatShortDate } from "@/lib/dates";
-import { deleteLesson, useHydrated, useLessons, useQuestions } from "@/lib/localStore";
+import { deleteLesson, useHydrated, useLessons, useQuestions, useSession } from "@/lib/localStore";
 import { lessonHref } from "@/lib/positions";
 
 export function ProfessorPanel() {
@@ -16,9 +16,18 @@ export function ProfessorPanel() {
   const questions = useQuestions();
   const hydrated = useHydrated();
   const [editing, setEditing] = useState<Lesson | "new" | null>(null);
+  const session = useSession();
 
   const byId = Object.fromEntries(lessons.map((l) => [l.id, l]));
   const local = lessons.filter((l) => l.local);
+
+  if (session?.role !== "professor") {
+    return (
+      <p className="rounded-2xl border border-dashed border-line p-6 text-center text-[14px] leading-relaxed text-muted">
+        Área exclusiva dos professores da SEJJA.
+      </p>
+    );
+  }
 
   if (editing) {
     return (
