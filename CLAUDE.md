@@ -27,8 +27,8 @@ App da SEJJA, academia boutique de jiu-jitsu e yoga na Lagoa, Rio de Janeiro
 
 **Hoje o app publicado é um protótipo para demonstração aos sócios** (não está aberto aos
 alunos). Sem as variáveis do Supabase, ele roda em **modo demonstração**
-(`src/lib/demo.ts`): entrada sem código com escolha de perfil (aluno, professor,
-administração), tudo salvo no próprio aparelho e conteúdo de exemplo fictício em
+(`src/lib/demo.ts`): entrada sem código com escolha de perfil (aluno ou
+professor; o professor da demonstração entra como `admin` e vê tudo, inclusive Acessos), tudo salvo no próprio aparelho e conteúdo de exemplo fictício em
 `src/data/demo-content.ts` (usado só nesse modo, nunca no banco). Em /conta há
 "Recomeçar demonstração". Cada função de `src/lib/data.ts` escolhe entre Supabase e
 demonstração (`isDemo`); toda função nova precisa dos dois caminhos.
