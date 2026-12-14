@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { PageHeader, SectionTitle } from "@/components/PageHeader";
-import { academy } from "@/data/mock";
-import { signOut, useSession } from "@/lib/localStore";
+import { useSession } from "@/components/AuthProvider";
+import { academy } from "@/data/config";
+import { isDemo, queryClient, signOut } from "@/lib/data";
+import { demoReset } from "@/lib/demo";
 
 export default function AccountPage() {
   const session = useSession();
@@ -13,7 +15,7 @@ export default function AccountPage() {
   const rows = [
     { label: "Nome", value: session.name },
     { label: "E-mail", value: session.email },
-    { label: "Perfil", value: session.role === "professor" ? "Professor" : "Aluno" },
+    { label: "Perfil", value: { aluno: "Aluno", professor: "Professor", admin: "Professor (administração)" }[session.role] },
   ];
 
   return (
@@ -52,13 +54,30 @@ export default function AccountPage() {
       <button
         type="button"
         onClick={() => {
-          signOut();
-          router.replace("/entrar");
+          signOut().finally(() => router.replace("/entrar"));
         }}
         className="mt-10 w-full rounded-xl border border-line py-3.5 text-[15px] text-stone"
       >
-        Sair
+        {isDemo ? "Sair e trocar de perfil" : "Sair"}
       </button>
+
+      {isDemo && (
+        <div className="mt-8 border-t border-line pt-6 text-center">
+          <p className="text-[12px] leading-relaxed text-muted">Protótipo para demonstração. Os dados ficam só neste aparelho.</p>
+          <button
+            type="button"
+            onClick={() => {
+              if (!confirm("Apagar tudo o que foi feito na demonstração e voltar às aulas de exemplo?")) return;
+              demoReset();
+              queryClient.clear();
+              router.replace("/entrar");
+            }}
+            className="mt-3 text-[13px] text-stone underline underline-offset-4"
+          >
+            Recomeçar demonstração
+          </button>
+        </div>
+      )}
     </>
   );
 }

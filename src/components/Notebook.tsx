@@ -2,41 +2,55 @@
 
 import Link from "next/link";
 import { SectionTitle } from "./PageHeader";
+import { Empty, ErrorBox, Loading } from "./States";
 import { formatLongDate } from "@/lib/dates";
-import { useFavorites, useHydrated, useLessons, useNotes } from "@/lib/localStore";
-import { allPositions, lessonHref } from "@/lib/positions";
+import { useFavorites, useLessons, useNotes, usePositions } from "@/lib/data";
+import { lessonHref } from "@/lib/positions";
 
 export function Notebook() {
   const lessons = useLessons();
   const notes = useNotes();
+  const positions = usePositions();
   const favs = useFavorites();
-  const hydrated = useHydrated();
 
-  const withNotes = lessons.filter((l) => notes[l.id]);
-  const favPositions = allPositions(lessons).filter((p) => favs.includes(p.id));
+  if (lessons.isPending || notes.isPending || positions.isPending) return <Loading />;
+  const error = lessons.error ?? notes.error ?? positions.error;
+  if (error)
+    return (
+      <ErrorBox
+        error={error}
+        retry={() => {
+          lessons.refetch();
+          notes.refetch();
+          positions.refetch();
+        }}
+      />
+    );
 
-  if (!hydrated) return null;
+  const noteMap = notes.data ?? {};
+  const withNotes = (lessons.data ?? [])
+    .filter((l) => noteMap[l.id])
+    .sort((a, b) => noteMap[b.id].updatedAt.localeCompare(noteMap[a.id].updatedAt));
+  const favPositions = (positions.data ?? []).filter((p) => favs.includes(p.id));
 
   return (
     <>
       <SectionTitle aside={withNotes.length ? `${withNotes.length}` : undefined}>Anotações</SectionTitle>
       {withNotes.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line p-6 text-center">
-          <p className="text-[14px] leading-relaxed text-muted">
-            Nenhuma anotação ainda. Abra uma aula e escreva o que quer lembrar.
-          </p>
-          <Link href="/aulas" className="mt-4 inline-block text-[14px] text-stone underline underline-offset-4">
+        <Empty>
+          Nenhuma anotação ainda. Abra uma aula e escreva o que quer lembrar.
+          <Link href="/aulas" className="mt-4 block text-stone underline underline-offset-4">
             Ir para as aulas
           </Link>
-        </div>
+        </Empty>
       ) : (
         <ul className="space-y-3">
           {withNotes.map((l) => (
             <li key={l.id}>
               <Link href={lessonHref(l.id)} className="block rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-graphite">
-                <p className="text-[12px] text-muted">{formatLongDate(l.date)}</p>
+                {l.sessions[0] && <p className="text-[12px] text-muted">{formatLongDate(l.sessions[0].date)}</p>}
                 <h3 className="mt-1 text-[15px] font-medium">{l.theme}</h3>
-                <p className="mt-3 line-clamp-4 whitespace-pre-line text-[14px] leading-relaxed text-stone">{notes[l.id].text}</p>
+                <p className="mt-3 line-clamp-4 whitespace-pre-line text-[14px] leading-relaxed text-stone">{noteMap[l.id].text}</p>
               </Link>
             </li>
           ))}
@@ -45,9 +59,7 @@ export function Notebook() {
 
       <SectionTitle aside={favPositions.length ? `${favPositions.length}` : undefined}>Posições salvas</SectionTitle>
       {favPositions.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line p-6 text-center text-[14px] leading-relaxed text-muted">
-          Use o marcador nas posições para guardar aqui as que quer revisar.
-        </p>
+        <Empty>Use o marcador nas posições para guardar aqui as que quer revisar.</Empty>
       ) : (
         <ul className="divide-y divide-line rounded-2xl border border-line">
           {favPositions.map((p) => (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSession } from "@/lib/localStore";
+import { useSession } from "./AuthProvider";
 
 function greetingFor(hour: number) {
   if (hour < 5) return "Boa noite";
@@ -11,13 +11,13 @@ function greetingFor(hour: number) {
 }
 
 /** Saudação pela hora local do aparelho, com o nome da sessão. */
-export function Greeting({ fallbackName }: { fallbackName: string }) {
+export function Greeting() {
   const session = useSession();
   const [text, setText] = useState("Olá");
   useEffect(() => setText(greetingFor(new Date().getHours())), []);
   return (
     <>
-      {text}, {session?.name ?? fallbackName}.
+      {text}{session ? `, ${session.name.split(" ")[0]}` : ""}.
     </>
   );
 }

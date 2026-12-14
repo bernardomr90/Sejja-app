@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useSession } from "@/lib/localStore";
+import { useSession } from "./AuthProvider";
+import { isStaff } from "@/data/types";
 
 const icon = (d: ReactNode) => (
   <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -24,7 +25,7 @@ export function BottomNav() {
   const session = useSession();
   if (!session || pathname === "/entrar") return null;
   // A aba Professor só aparece para professores.
-  const visible = items.filter((i) => i.href !== "/professor" || session.role === "professor");
+  const visible = items.filter((i) => i.href !== "/professor" || isStaff(session));
   return (
     <nav
       aria-label="Navegação principal"

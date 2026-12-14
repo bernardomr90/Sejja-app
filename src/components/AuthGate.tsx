@@ -2,25 +2,68 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { useHydrated, useSession } from "@/lib/localStore";
+import { Symbol } from "./Logo";
+import { useAuth } from "./AuthProvider";
+import { queryClient, signOut } from "@/lib/data";
 
 const PUBLIC = ["/entrar"];
 
-/** Sem sessão, manda para /entrar. Com sessão, /entrar volta para o início. */
+function Notice({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
+  return (
+    <div className="pt-safe flex min-h-dvh flex-col justify-center pb-16">
+      <Symbol className="h-10 w-auto self-start text-paper" />
+      <h1 className="mt-10 text-[26px] font-semibold leading-[1.15] tracking-[-0.02em]">{title}</h1>
+      <p className="mt-3 text-[15px] leading-relaxed text-stone">{text}</p>
+      {children}
+    </div>
+  );
+}
+
+/** Sem login, manda para /entrar. Com login, /entrar volta para o início. */
 export function AuthGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const session = useSession();
-  const hydrated = useHydrated();
+  const auth = useAuth();
   const isPublic = PUBLIC.includes(pathname);
 
   useEffect(() => {
-    if (!hydrated) return;
-    if (!session && !isPublic) router.replace("/entrar");
-    if (session && isPublic) router.replace("/");
-  }, [hydrated, session, isPublic, router]);
+    if (auth.status === "signedOut" && !isPublic) router.replace("/entrar");
+    if (auth.status === "signedIn" && isPublic) router.replace("/");
+  }, [auth.status, isPublic, router]);
 
-  if (!hydrated) return null;
-  if (!session && !isPublic) return null;
-  return <>{children}</>;
+  switch (auth.status) {
+    case "loading":
+      return null;
+    case "error":
+      return (
+        <Notice title="Não foi possível carregar." text="Verifique a conexão com a internet e tente de novo.">
+          <button
+            type="button"
+            onClick={() => queryClient.invalidateQueries({ queryKey: ["me"] })}
+            className="mt-8 w-full rounded-xl bg-paper py-3.5 text-[15px] font-medium text-ink"
+          >
+            Tentar de novo
+          </button>
+        </Notice>
+      );
+    case "noAccess":
+      return (
+        <Notice
+          title="Acesso não ativo."
+          text={`O e-mail ${auth.email} não está na lista de alunos e professores da SEJJA. Fale com a recepção.`}
+        >
+          <button
+            type="button"
+            onClick={() => signOut()}
+            className="mt-8 w-full rounded-xl border border-line py-3.5 text-[15px] text-stone"
+          >
+            Sair
+          </button>
+        </Notice>
+      );
+    case "signedOut":
+      return isPublic ? <>{children}</> : null;
+    case "signedIn":
+      return isPublic ? null : <>{children}</>;
+  }
 }

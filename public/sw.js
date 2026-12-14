@@ -1,5 +1,5 @@
 // Service worker mínimo da SEJJA: guarda o app shell para abrir offline.
-const CACHE = "sejja-v3";
+const CACHE = "sejja-v4";
 const SHELL = ["/", "/entrar", "/conta", "/aulas", "/aulas/ver", "/tecnicas", "/caderno", "/professor", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {

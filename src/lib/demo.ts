@@ -1,0 +1,450 @@
+"use client";
+
+// Modo demonstração: sem Supabase configurado, o app guarda tudo no próprio aparelho
+// (localStorage), começando com o conteúdo de exemplo de src/data/demo-content.ts.
+// Mesmas operações de src/lib/data.ts, para as telas não mudarem.
+
+import { demoSeed, type DemoDb } from "@/data/demo-content";
+import type {
+  AccessEntry,
+  Lesson,
+  LessonFeedback,
+  MonthlySurvey,
+  Position,
+  Question,
+  Role,
+  Session,
+  StudentNote,
+} from "@/data/types";
+import type { LessonDraft, SurveyDashboard } from "./data";
+import { nowInRio } from "./dates";
+import { youTubeId } from "./youtube";
+
+const DB_KEY = "sejja.demo.db";
+const SESSION_KEY = "sejja.demo.session";
+
+// ---------------------------------------------------------------------------
+// Armazenamento
+// ---------------------------------------------------------------------------
+
+function load(): DemoDb {
+  const raw = window.localStorage.getItem(DB_KEY);
+  if (raw) {
+    try {
+      return JSON.parse(raw) as DemoDb;
+    } catch {
+      /* recomeça abaixo */
+    }
+  }
+  const db = demoSeed(nowInRio().date);
+  save(db);
+  return db;
+}
+
+function save(db: DemoDb) {
+  window.localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+
+function update<T>(fn: (db: DemoDb) => T): T {
+  const db = load();
+  const out = fn(db);
+  save(db);
+  return out;
+}
+
+const id = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+const nowIso = () => new Date().toISOString();
+
+function me(): Session {
+  const s = getDemoSession();
+  if (!s) throw new Error("Sessão encerrada. Entre de novo.");
+  return s;
+}
+const staff = (s: Session) => s.role === "professor" || s.role === "admin";
+
+// ---------------------------------------------------------------------------
+// Sessão (entrada simples, sem código)
+// ---------------------------------------------------------------------------
+
+const listeners = new Set<() => void>();
+let cachedRaw: string | null | undefined;
+let cachedSession: Session | null = null;
+
+export function subscribeDemoSession(cb: () => void) {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+export function getDemoSession(): Session | null {
+  const raw = window.localStorage.getItem(SESSION_KEY);
+  if (raw !== cachedRaw) {
+    cachedRaw = raw;
+    try {
+      cachedSession = raw ? (JSON.parse(raw) as Session) : null;
+    } catch {
+      cachedSession = null;
+    }
+  }
+  return cachedSession;
+}
+
+const notify = () => listeners.forEach((l) => l());
+
+export function demoSignIn(name: string, email: string, role: Role) {
+  const session: Session = { id: email, email, name, role };
+  update((db) => {
+    const entry = db.access.find((a) => a.email === email);
+    if (entry) {
+      entry.name = name;
+      entry.role = role;
+      entry.joinedAt ??= nowIso();
+      entry.lastSeenAt = nowIso();
+    } else {
+      db.access.push({ email, name, role, joinedAt: nowIso(), lastSeenAt: nowIso() });
+    }
+  });
+  window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  notify();
+}
+
+export function demoSignOut() {
+  window.localStorage.removeItem(SESSION_KEY);
+  notify();
+}
+
+/** Apaga tudo o que foi feito na demonstração e volta ao conteúdo de exemplo. */
+export function demoReset() {
+  window.localStorage.removeItem(DB_KEY);
+  window.localStorage.removeItem("sejja.survey.dismissed");
+  demoSignOut();
+}
+
+// ---------------------------------------------------------------------------
+// Aulas e posições
+// ---------------------------------------------------------------------------
+
+export function demoLessons(): Lesson[] {
+  const db = load();
+  const byId = Object.fromEntries(db.positions.map((p) => [p.id, p]));
+  return db.lessons.map((l) => ({
+    id: l.id,
+    theme: l.theme,
+    summary: l.summary,
+    coach: l.coach,
+    createdBy: l.createdBy,
+    sessions: [...l.sessions].sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time)),
+    positions: l.positionIds.map((pid) => byId[pid]).filter(Boolean),
+    videos: l.videos,
+  }));
+}
+
+export function demoPositions(): Position[] {
+  return [...load().positions].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
+export function demoSaveLesson(draft: LessonDraft): string {
+  const user = me();
+  if (!staff(user)) throw new Error("Você não tem permissão para esta ação.");
+  return update((db) => {
+    const positionIds = draft.positions.map((p) => {
+      if ("id" in p) return p.id;
+      const created: Position = { id: id("p"), name: p.name, category: p.category, steps: p.steps, commonMistakes: p.commonMistakes };
+      db.positions.push(created);
+      return created.id;
+    });
+    const lessonId = draft.id ?? id("l");
+    const lesson = {
+      id: lessonId,
+      theme: draft.theme,
+      summary: draft.summary,
+      coach: draft.coach,
+      createdBy: draft.id ? (db.lessons.find((l) => l.id === draft.id)?.createdBy ?? user.id) : user.id,
+      sessions: draft.sessions.map((s) => ({ id: id("s"), ...s })),
+      positionIds: [...new Set(positionIds)],
+      videos: draft.videos.map((v) => ({
+        id: id("v"),
+        title: v.title,
+        src: `https://youtu.be/${youTubeId(v.url)}`,
+        positionId: v.positionIndex !== undefined ? positionIds[v.positionIndex] : undefined,
+      })),
+    };
+    const idx = db.lessons.findIndex((l) => l.id === lessonId);
+    if (idx >= 0) db.lessons[idx] = lesson;
+    else db.lessons.push(lesson);
+    return lessonId;
+  });
+}
+
+export function demoDeleteLesson(lessonId: string) {
+  update((db) => {
+    db.lessons = db.lessons.filter((l) => l.id !== lessonId);
+    db.questions = db.questions.filter((q) => q.lessonId !== lessonId);
+    db.feedback = db.feedback.filter((f) => f.lessonId !== lessonId);
+    for (const notes of Object.values(db.notes)) delete notes[lessonId];
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Anotações e favoritos (por usuário)
+// ---------------------------------------------------------------------------
+
+export function demoNotes(): Record<string, StudentNote> {
+  const mine = load().notes[me().id] ?? {};
+  return Object.fromEntries(Object.entries(mine).map(([lessonId, n]) => [lessonId, { lessonId, ...n }]));
+}
+
+export function demoSaveNote(lessonId: string, text: string) {
+  const user = me();
+  update((db) => {
+    const mine = (db.notes[user.id] ??= {});
+    if (text.trim()) mine[lessonId] = { text, updatedAt: nowIso() };
+    else delete mine[lessonId];
+  });
+}
+
+export function demoFavorites(): string[] {
+  return load().favorites[me().id] ?? [];
+}
+
+export function demoToggleFavorite(positionId: string) {
+  const user = me();
+  update((db) => {
+    const favs = db.favorites[user.id] ?? [];
+    db.favorites[user.id] = favs.includes(positionId) ? favs.filter((f) => f !== positionId) : [...favs, positionId];
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Dúvidas
+// ---------------------------------------------------------------------------
+
+export function demoQuestions(): Question[] {
+  const user = me();
+  return load()
+    .questions.filter((q) => staff(user) || q.userId === user.id || (q.isPublic && q.answer))
+    .map((q) => ({ ...q, studentName: staff(user) ? q.studentName : null }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function demoSendQuestion(lessonId: string, text: string) {
+  const user = me();
+  update((db) =>
+    db.questions.push({
+      id: id("q"),
+      lessonId,
+      userId: user.id,
+      studentName: user.name,
+      text,
+      createdAt: nowIso(),
+      answer: null,
+      answeredAt: null,
+      isPublic: false,
+    }),
+  );
+}
+
+export function demoAnswerQuestion(questionId: string, answer: string, isPublic: boolean) {
+  const trimmed = answer.trim();
+  update((db) => {
+    const q = db.questions.find((x) => x.id === questionId);
+    if (!q) return;
+    q.answer = trimmed || null;
+    q.answeredAt = trimmed ? nowIso() : null;
+    q.isPublic = trimmed ? isPublic : false;
+  });
+}
+
+export function demoDeleteQuestion(questionId: string) {
+  update((db) => {
+    db.questions = db.questions.filter((q) => q.id !== questionId);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Pesquisas
+// ---------------------------------------------------------------------------
+
+export function demoFeedback(): Record<string, LessonFeedback> {
+  const user = me();
+  return Object.fromEntries(
+    load()
+      .feedback.filter((f) => f.userId === user.id)
+      .map((f) => [f.lessonId, { lessonId: f.lessonId, level: f.level, positionIds: f.positionIds, comment: f.comment }]),
+  );
+}
+
+export function demoSaveFeedback(f: LessonFeedback) {
+  const user = me();
+  update((db) => {
+    db.feedback = db.feedback.filter((x) => !(x.userId === user.id && x.lessonId === f.lessonId));
+    db.feedback.push({
+      userId: user.id,
+      lessonId: f.lessonId,
+      level: f.level,
+      positionIds: f.level === "bem" ? [] : f.positionIds,
+      comment: f.comment?.trim() || null,
+      createdAt: nowIso(),
+    });
+  });
+}
+
+const ROTATING = [
+  "O que você acha do ambiente da SEJJA (espaço, limpeza, organização)?",
+  "Os horários das aulas atendem à sua rotina?",
+  "Como você se sente acolhido pela equipe e pelos colegas?",
+  "O que você acha da didática e do ritmo das aulas?",
+  "O que te faria treinar mais vezes por semana?",
+  "Como foi a sua evolução técnica nos últimos meses?",
+];
+
+export function demoSurvey(): MonthlySurvey | null {
+  const user = me();
+  const month = `${nowInRio().date.slice(0, 7)}-01`;
+  const survey = update((db) => {
+    let s = db.surveys.find((x) => x.month === month);
+    if (!s) {
+      s = { id: id("sv"), month, rotatingQuestion: ROTATING[Number(month.slice(5, 7)) % ROTATING.length] };
+      db.surveys.push(s);
+    }
+    return s;
+  });
+  const answered = load().surveyResponses.some((r) => r.surveyId === survey.id && r.userId === user.id);
+  return { ...survey, answered };
+}
+
+export function demoSendSurvey(r: { surveyId: string; score: number; improve: string; rotatingAnswer: string; canContact: boolean }) {
+  const user = me();
+  update((db) => {
+    if (db.surveyResponses.some((x) => x.surveyId === r.surveyId && x.userId === user.id)) return;
+    db.surveyResponses.push({
+      userId: user.id,
+      surveyId: r.surveyId,
+      score: r.score,
+      improve: r.improve.trim() || null,
+      rotatingAnswer: r.rotatingAnswer.trim() || null,
+      canContact: r.canContact,
+      createdAt: nowIso(),
+    });
+  });
+}
+
+/** Mesmos agregados das views do banco. Na demonstração, todo professor vê todas as aulas. */
+export function demoDashboard(): SurveyDashboard {
+  const user = me();
+  if (!staff(user)) throw new Error("Você não tem permissão para esta ação.");
+  const db = load();
+  const lessons = demoLessons();
+  const byLesson = Object.fromEntries(lessons.map((l) => [l.id, l]));
+  const posById = Object.fromEntries(db.positions.map((p) => [p.id, p]));
+
+  const lessonRows = lessons
+    .map((l) => {
+      const f = db.feedback.filter((x) => x.lessonId === l.id);
+      const firstDate = l.sessions.length ? [...l.sessions].map((s) => s.date).sort()[0] : null;
+      return {
+        lessonId: l.id,
+        theme: l.theme,
+        coach: l.coach,
+        firstDate,
+        responses: f.length,
+        bem: f.filter((x) => x.level === "bem").length,
+        parte: f.filter((x) => x.level === "parte").length,
+        nao: f.filter((x) => x.level === "nao").length,
+      };
+    })
+    .sort((a, b) => (b.firstDate ?? "").localeCompare(a.firstDate ?? ""));
+
+  const confused = new Map<string, number>();
+  for (const f of db.feedback) for (const pid of f.positionIds) confused.set(pid, (confused.get(pid) ?? 0) + 1);
+
+  const coaches = new Map<string, { responses: number; bem: number }>();
+  for (const f of db.feedback) {
+    const l = byLesson[f.lessonId];
+    if (!l) continue;
+    const c = coaches.get(l.coach) ?? { responses: 0, bem: 0 };
+    c.responses++;
+    if (f.level === "bem") c.bem++;
+    coaches.set(l.coach, c);
+  }
+
+  const names = Object.fromEntries(db.access.map((a) => [a.email, a.name]));
+  const months = [...db.surveys].sort((a, b) => b.month.localeCompare(a.month));
+
+  return {
+    lessons: lessonRows,
+    positions: [...confused.entries()]
+      .filter(([pid]) => posById[pid])
+      .map(([pid, n]) => ({ positionId: pid, name: posById[pid].name, category: posById[pid].category, confused: n }))
+      .sort((a, b) => b.confused - a.confused),
+    comments: db.feedback
+      .filter((f) => f.comment && byLesson[f.lessonId])
+      .map((f) => ({ lessonId: f.lessonId, theme: byLesson[f.lessonId].theme, level: f.level, comment: f.comment!, createdAt: f.createdAt }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    coaches: user.role === "admin" ? [...coaches.entries()].map(([coach, c]) => ({ coach, ...c })) : [],
+    months: months.map((s) => {
+      const r = db.surveyResponses.filter((x) => x.surveyId === s.id);
+      return {
+        surveyId: s.id,
+        month: s.month,
+        rotatingQuestion: s.rotatingQuestion,
+        responses: r.length,
+        promoters: r.filter((x) => x.score >= 9).length,
+        passives: r.filter((x) => x.score >= 7 && x.score <= 8).length,
+        detractors: r.filter((x) => x.score <= 6).length,
+        avgScore: r.length ? Math.round((r.reduce((sum, x) => sum + x.score, 0) / r.length) * 10) / 10 : null,
+      };
+    }),
+    monthComments: db.surveyResponses
+      .filter((r) => r.improve || r.rotatingAnswer)
+      .map((r) => ({
+        surveyId: r.surveyId,
+        month: db.surveys.find((s) => s.id === r.surveyId)?.month ?? "",
+        score: r.score,
+        improve: r.improve,
+        rotatingAnswer: r.rotatingAnswer,
+        createdAt: r.createdAt,
+        contactName: r.canContact ? (names[r.userId] ?? r.userId) : null,
+        contactEmail: r.canContact ? r.userId : null,
+      }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Acessos
+// ---------------------------------------------------------------------------
+
+const ROLE_ORDER: Record<Role, number> = { admin: 0, professor: 1, aluno: 2 };
+
+export function demoAccess(): AccessEntry[] {
+  if (me().role !== "admin") return [];
+  return [...load().access].sort(
+    (a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || (a.name ?? a.email).localeCompare(b.name ?? b.email, "pt-BR"),
+  );
+}
+
+export function demoUpsertAccess(rows: { email: string; name: string | null; role: Role }[]) {
+  update((db) => {
+    for (const r of rows) {
+      const email = r.email.trim().toLowerCase();
+      const entry = db.access.find((a) => a.email === email);
+      if (entry) {
+        entry.name = r.name?.trim() || entry.name;
+        entry.role = r.role;
+      } else db.access.push({ email, name: r.name?.trim() || null, role: r.role, joinedAt: null, lastSeenAt: null });
+    }
+  });
+}
+
+export function demoSetAccessRole(email: string, role: Role) {
+  update((db) => {
+    const entry = db.access.find((a) => a.email === email);
+    if (entry) entry.role = role;
+  });
+}
+
+export function demoRemoveAccess(email: string) {
+  update((db) => {
+    db.access = db.access.filter((a) => a.email !== email);
+  });
+}

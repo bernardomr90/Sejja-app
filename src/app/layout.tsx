@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthGate } from "@/components/AuthGate";
+import { Providers } from "@/components/AuthProvider";
 import { BottomNav } from "@/components/BottomNav";
 import { SwRegister } from "@/components/SwRegister";
 
@@ -31,10 +32,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className={brand.variable}>
       <body className="min-h-dvh">
-        <main className="pb-nav mx-auto min-h-dvh max-w-[480px] px-5">
-          <AuthGate>{children}</AuthGate>
-        </main>
-        <BottomNav />
+        <Providers>
+          <main className="pb-nav mx-auto min-h-dvh max-w-[480px] px-5">
+            <AuthGate>{children}</AuthGate>
+          </main>
+          <BottomNav />
+        </Providers>
         <SwRegister />
       </body>
     </html>
