@@ -1,7 +1,8 @@
 "use client";
 
-// Camada de dados (Fase 2): Supabase + React Query.
-// Substitui o antigo armazenamento local mantendo os nomes dos hooks usados pelas telas.
+// Camada de dados: Supabase + React Query.
+// Sem as variáveis do Supabase, o app roda em modo demonstração (src/lib/demo.ts):
+// tudo fica no próprio aparelho, com conteúdo de exemplo. As telas não mudam.
 
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -25,6 +26,7 @@ import type {
   SurveyComment,
   SurveySummary,
 } from "@/data/types";
+import * as demo from "./demo";
 import { isConfigured, supabase } from "./supabase";
 import { youTubeId } from "./youtube";
 
@@ -35,6 +37,15 @@ export const queryClient = new QueryClient({
 });
 
 const sb = () => supabase();
+
+/** true = sem Supabase: protótipo para demonstração, dados só no aparelho. */
+export const isDemo = !isConfigured;
+
+/** Roda a operação da demonstração com uma pequena espera, como se fosse a rede. */
+async function local<T>(fn: () => T): Promise<T> {
+  await new Promise((r) => setTimeout(r, 120));
+  return fn();
+}
 
 /** Converte erros do banco em mensagens para o usuário. */
 function fail(error: { message?: string; code?: string } | null, fallback = "Não foi possível salvar. Tente de novo."): never {
@@ -58,7 +69,6 @@ async function currentUserId(): Promise<string> {
 // ---------------------------------------------------------------------------
 
 export type AuthState =
-  | { status: "unconfigured" }
   | { status: "loading" }
   | { status: "signedOut" }
   | { status: "noAccess"; email: string }
@@ -90,7 +100,8 @@ export async function verifyCode(email: string, code: string) {
 }
 
 export async function signOut() {
-  await sb().auth.signOut();
+  if (isDemo) demo.demoSignOut();
+  else await sb().auth.signOut();
   queryClient.clear();
 }
 
@@ -155,13 +166,14 @@ function toLesson(r: LessonRow): Lesson {
 }
 
 async function fetchLessons(): Promise<Lesson[]> {
+  if (isDemo) return local(demo.demoLessons);
   const { data, error } = await sb().from("lessons").select(LESSON_SELECT);
   if (error) fail(error, "Não foi possível carregar as aulas.");
   return (data as unknown as LessonRow[]).map(toLesson);
 }
 
 export function useLessons() {
-  return useQuery({ queryKey: ["lessons"], queryFn: fetchLessons, enabled: isConfigured });
+  return useQuery({ queryKey: ["lessons"], queryFn: fetchLessons });
 }
 
 /** Diário: uma entrada por dia/turma em que a aula foi dada, da mais recente para a mais antiga. */
@@ -195,6 +207,14 @@ export interface LessonDraft {
 }
 
 export async function saveLesson(draft: LessonDraft): Promise<string> {
+  if (isDemo) {
+    const newId = await local(() => demo.demoSaveLesson(draft));
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["lessons"] }),
+      queryClient.invalidateQueries({ queryKey: ["positions"] }),
+    ]);
+    return newId;
+  }
   const p = {
     id: draft.id,
     theme: draft.theme,
@@ -223,6 +243,11 @@ export async function saveLesson(draft: LessonDraft): Promise<string> {
 }
 
 export async function deleteLesson(id: string) {
+  if (isDemo) {
+    await local(() => demo.demoDeleteLesson(id));
+    await queryClient.invalidateQueries();
+    return;
+  }
   const { error } = await sb().from("lessons").delete().eq("id", id);
   if (error) fail(error, "Não foi possível excluir a aula.");
   await queryClient.invalidateQueries({ queryKey: ["lessons"] });
@@ -233,13 +258,14 @@ export async function deleteLesson(id: string) {
 // ---------------------------------------------------------------------------
 
 async function fetchPositions(): Promise<Position[]> {
+  if (isDemo) return local(demo.demoPositions);
   const { data, error } = await sb().from("positions").select("id, name, category, steps, common_mistakes").order("name");
   if (error) fail(error, "Não foi possível carregar as técnicas.");
   return (data as PositionRow[]).map(toPosition);
 }
 
 export function usePositions() {
-  return useQuery({ queryKey: ["positions"], queryFn: fetchPositions, enabled: isConfigured });
+  return useQuery({ queryKey: ["positions"], queryFn: fetchPositions });
 }
 
 // ---------------------------------------------------------------------------
@@ -247,6 +273,7 @@ export function usePositions() {
 // ---------------------------------------------------------------------------
 
 async function fetchNotes(): Promise<Record<string, StudentNote>> {
+  if (isDemo) return local(demo.demoNotes);
   const { data, error } = await sb().from("notes").select("lesson_id, text, updated_at");
   if (error) fail(error, "Não foi possível carregar as anotações.");
   return Object.fromEntries(
@@ -258,12 +285,14 @@ async function fetchNotes(): Promise<Record<string, StudentNote>> {
 }
 
 export function useNotes() {
-  return useQuery({ queryKey: ["notes"], queryFn: fetchNotes, enabled: isConfigured });
+  return useQuery({ queryKey: ["notes"], queryFn: fetchNotes });
 }
 
 export async function saveNote(lessonId: string, text: string) {
-  const userId = await currentUserId();
-  const { error } = text.trim()
+  const userId = isDemo ? "" : await currentUserId();
+  const { error } = isDemo
+    ? await local(() => (demo.demoSaveNote(lessonId, text), { error: null }))
+    : text.trim()
     ? await sb()
         .from("notes")
         .upsert({ user_id: userId, lesson_id: lessonId, text, updated_at: new Date().toISOString() }, { onConflict: "user_id,lesson_id" })
@@ -282,13 +311,14 @@ export async function saveNote(lessonId: string, text: string) {
 // ---------------------------------------------------------------------------
 
 async function fetchFavorites(): Promise<string[]> {
+  if (isDemo) return local(demo.demoFavorites);
   const { data, error } = await sb().from("favorites").select("position_id");
   if (error) fail(error, "Não foi possível carregar os favoritos.");
   return (data as { position_id: string }[]).map((f) => f.position_id);
 }
 
 export function useFavorites() {
-  const q = useQuery({ queryKey: ["favorites"], queryFn: fetchFavorites, enabled: isConfigured });
+  const q = useQuery({ queryKey: ["favorites"], queryFn: fetchFavorites });
   return q.data ?? [];
 }
 
@@ -297,6 +327,7 @@ export async function toggleFavorite(positionId: string) {
   const on = favs.includes(positionId);
   // Atualiza na hora e desfaz se o banco recusar.
   queryClient.setQueryData<string[]>(["favorites"], on ? favs.filter((f) => f !== positionId) : [...favs, positionId]);
+  if (isDemo) return local(() => demo.demoToggleFavorite(positionId));
   const userId = await currentUserId();
   const { error } = on
     ? await sb().from("favorites").delete().eq("position_id", positionId).eq("user_id", userId)
@@ -324,6 +355,7 @@ type QuestionRow = {
 };
 
 async function fetchQuestions(): Promise<Question[]> {
+  if (isDemo) return local(demo.demoQuestions);
   const { data, error } = await sb()
     .from("questions")
     .select("id, lesson_id, user_id, text, created_at, answer, answered_at, is_public, author:profiles!questions_user_id_fkey (name)")
@@ -344,10 +376,15 @@ async function fetchQuestions(): Promise<Question[]> {
 
 /** Aluno: as próprias dúvidas e as respostas públicas. Professor: todas. */
 export function useQuestions() {
-  return useQuery({ queryKey: ["questions"], queryFn: fetchQuestions, enabled: isConfigured });
+  return useQuery({ queryKey: ["questions"], queryFn: fetchQuestions });
 }
 
 export async function sendQuestion(lessonId: string, text: string) {
+  if (isDemo) {
+    await local(() => demo.demoSendQuestion(lessonId, text));
+    await queryClient.invalidateQueries({ queryKey: ["questions"] });
+    return;
+  }
   const userId = await currentUserId();
   const { error } = await sb().from("questions").insert({ lesson_id: lessonId, user_id: userId, text });
   if (error) fail(error, "Não foi possível enviar a dúvida.");
@@ -355,6 +392,11 @@ export async function sendQuestion(lessonId: string, text: string) {
 }
 
 export async function answerQuestion(id: string, answer: string, isPublic: boolean) {
+  if (isDemo) {
+    await local(() => demo.demoAnswerQuestion(id, answer, isPublic));
+    await queryClient.invalidateQueries({ queryKey: ["questions"] });
+    return;
+  }
   const userId = await currentUserId();
   const trimmed = answer.trim();
   const { error } = await sb()
@@ -371,6 +413,11 @@ export async function answerQuestion(id: string, answer: string, isPublic: boole
 }
 
 export async function deleteQuestion(id: string) {
+  if (isDemo) {
+    await local(() => demo.demoDeleteQuestion(id));
+    await queryClient.invalidateQueries({ queryKey: ["questions"] });
+    return;
+  }
   const { error } = await sb().from("questions").delete().eq("id", id);
   if (error) fail(error, "Não foi possível excluir a dúvida.");
   await queryClient.invalidateQueries({ queryKey: ["questions"] });
@@ -381,6 +428,7 @@ export async function deleteQuestion(id: string) {
 // ---------------------------------------------------------------------------
 
 async function fetchFeedback(): Promise<Record<string, LessonFeedback>> {
+  if (isDemo) return local(demo.demoFeedback);
   const { data, error } = await sb().from("lesson_feedback").select("lesson_id, level, position_ids, comment");
   if (error) fail(error, "Não foi possível carregar suas respostas.");
   return Object.fromEntries(
@@ -392,10 +440,16 @@ async function fetchFeedback(): Promise<Record<string, LessonFeedback>> {
 }
 
 export function useFeedback() {
-  return useQuery({ queryKey: ["feedback"], queryFn: fetchFeedback, enabled: isConfigured });
+  return useQuery({ queryKey: ["feedback"], queryFn: fetchFeedback });
 }
 
 export async function saveFeedback(f: LessonFeedback) {
+  if (isDemo) {
+    await local(() => demo.demoSaveFeedback(f));
+    queryClient.setQueryData<Record<string, LessonFeedback>>(["feedback"], (old = {}) => ({ ...old, [f.lessonId]: f }));
+    await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    return;
+  }
   const userId = await currentUserId();
   const { error } = await sb()
     .from("lesson_feedback")
@@ -418,6 +472,7 @@ export async function saveFeedback(f: LessonFeedback) {
 // ---------------------------------------------------------------------------
 
 async function fetchSurvey(): Promise<MonthlySurvey | null> {
+  if (isDemo) return local(demo.demoSurvey);
   const { data, error } = await sb().rpc("current_survey");
   if (error) fail(error, "Não foi possível carregar a pesquisa.");
   const row = (data as { id: string; month: string; rotating_question: string; answered: boolean }[])[0];
@@ -425,7 +480,7 @@ async function fetchSurvey(): Promise<MonthlySurvey | null> {
 }
 
 export function useMonthlySurvey() {
-  return useQuery({ queryKey: ["survey"], queryFn: fetchSurvey, enabled: isConfigured, staleTime: 10 * 60_000 });
+  return useQuery({ queryKey: ["survey"], queryFn: fetchSurvey, staleTime: 10 * 60_000 });
 }
 
 export async function sendSurvey(r: {
@@ -435,6 +490,12 @@ export async function sendSurvey(r: {
   rotatingAnswer: string;
   canContact: boolean;
 }) {
+  if (isDemo) {
+    await local(() => demo.demoSendSurvey(r));
+    queryClient.setQueryData<MonthlySurvey | null>(["survey"], (old) => (old ? { ...old, answered: true } : old));
+    await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    return;
+  }
   const userId = await currentUserId();
   const { error } = await sb().from("survey_responses").insert({
     user_id: userId,
@@ -464,6 +525,7 @@ export interface SurveyDashboard {
 const num = (v: unknown) => Number(v ?? 0);
 
 async function fetchDashboard(): Promise<SurveyDashboard> {
+  if (isDemo) return local(demo.demoDashboard);
   const [lc, pc, fc, cc, ss, sc] = await Promise.all([
     sb().from("lesson_clarity").select("*").order("first_date", { ascending: false }),
     sb().from("position_clarity").select("*").order("confused", { ascending: false }).limit(10),
@@ -524,7 +586,7 @@ async function fetchDashboard(): Promise<SurveyDashboard> {
 }
 
 export function useSurveyDashboard() {
-  return useQuery({ queryKey: ["dashboard"], queryFn: fetchDashboard, enabled: isConfigured });
+  return useQuery({ queryKey: ["dashboard"], queryFn: fetchDashboard });
 }
 
 // ---------------------------------------------------------------------------
@@ -532,6 +594,7 @@ export function useSurveyDashboard() {
 // ---------------------------------------------------------------------------
 
 async function fetchAccess(): Promise<AccessEntry[]> {
+  if (isDemo) return local(demo.demoAccess);
   const { data, error } = await sb().rpc("access_list");
   if (error) fail(error, "Não foi possível carregar a lista de acessos.");
   return (
@@ -540,11 +603,16 @@ async function fetchAccess(): Promise<AccessEntry[]> {
 }
 
 export function useAccessList() {
-  return useQuery({ queryKey: ["access"], queryFn: fetchAccess, enabled: isConfigured });
+  return useQuery({ queryKey: ["access"], queryFn: fetchAccess });
 }
 
 /** Inclui ou atualiza e-mails autorizados. */
 export async function upsertAccess(rows: { email: string; name: string | null; role: Role }[]) {
+  if (isDemo) {
+    await local(() => demo.demoUpsertAccess(rows));
+    await queryClient.invalidateQueries({ queryKey: ["access"] });
+    return;
+  }
   const { error } = await sb()
     .from("allowed_emails")
     .upsert(
@@ -556,12 +624,22 @@ export async function upsertAccess(rows: { email: string; name: string | null; r
 }
 
 export async function setAccessRole(email: string, role: Role) {
+  if (isDemo) {
+    await local(() => demo.demoSetAccessRole(email, role));
+    await queryClient.invalidateQueries({ queryKey: ["access"] });
+    return;
+  }
   const { error } = await sb().from("allowed_emails").update({ role }).eq("email", email);
   if (error) fail(error, "Não foi possível alterar o perfil.");
   await queryClient.invalidateQueries({ queryKey: ["access"] });
 }
 
 export async function removeAccess(email: string) {
+  if (isDemo) {
+    await local(() => demo.demoRemoveAccess(email));
+    await queryClient.invalidateQueries({ queryKey: ["access"] });
+    return;
+  }
   const { error } = await sb().from("allowed_emails").delete().eq("email", email);
   if (error) fail(error, "Não foi possível remover o acesso.");
   await queryClient.invalidateQueries({ queryKey: ["access"] });

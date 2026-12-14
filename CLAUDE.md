@@ -25,7 +25,16 @@ App da SEJJA, academia boutique de jiu-jitsu e yoga na Lagoa, Rio de Janeiro
 
 ## Fase atual
 
-Fase 2: app em uso real, com **login e banco de dados no Supabase** (plano gratuito,
+**Hoje o app publicado é um protótipo para demonstração aos sócios** (não está aberto aos
+alunos). Sem as variáveis do Supabase, ele roda em **modo demonstração**
+(`src/lib/demo.ts`): entrada sem código com escolha de perfil (aluno, professor,
+administração), tudo salvo no próprio aparelho e conteúdo de exemplo fictício em
+`src/data/demo-content.ts` (usado só nesse modo, nunca no banco). Em /conta há
+"Recomeçar demonstração". Cada função de `src/lib/data.ts` escolhe entre Supabase e
+demonstração (`isDemo`); toda função nova precisa dos dois caminhos.
+O modo real abaixo já está pronto e só liga quando as variáveis forem cadastradas na Vercel.
+
+Modo real (Fase 2, quando for aberto aos alunos): **login e banco de dados no Supabase** (plano gratuito,
 região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor; o arquivo
 é idempotente) e o passo a passo de configuração em `supabase/README.md`.
 - **Acesso:** só entra quem está em `allowed_emails` (um gatilho em `auth.users` recusa o
@@ -36,8 +45,8 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   nem peça a `service_role`. Toda tabela nova precisa de RLS e políticas.
 - **Dados:** `src/lib/data.ts` (Supabase + React Query) expõe os hooks usados pelas telas.
   O estado de login fica em `src/components/AuthProvider.tsx`. Variáveis de ambiente:
-  `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (sem elas o app mostra
-  "Configuração pendente" e o build continua funcionando).
+  `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (sem elas, modo
+  demonstração).
 - **Configuração da casa** (academia, turmas, professores, grade semanal, Código SEJJA)
   fica em `src/data/config.ts`; tipos em `src/data/types.ts`. Telas não têm dados fixos.
 - **Conteúdo nasce no app:** o professor registra a aula (um tema pode valer para vários

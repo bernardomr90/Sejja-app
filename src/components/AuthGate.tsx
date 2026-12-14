@@ -32,13 +32,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [auth.status, isPublic, router]);
 
   switch (auth.status) {
-    case "unconfigured":
-      return (
-        <Notice
-          title="Configuração pendente."
-          text="O app ainda não foi ligado ao banco de dados. Defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY na Vercel e publique de novo. O passo a passo está em supabase/README.md."
-        />
-      );
     case "loading":
       return null;
     case "error":

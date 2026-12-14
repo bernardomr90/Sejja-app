@@ -1,18 +1,27 @@
 "use client";
 
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Session } from "@/data/types";
-import { fetchMe, queryClient, type AuthState } from "@/lib/data";
+import { fetchMe, isDemo, queryClient, type AuthState } from "@/lib/data";
+import { getDemoSession, subscribeDemoSession } from "@/lib/demo";
 import { isConfigured, supabase } from "@/lib/supabase";
 
 const AuthContext = createContext<AuthState>({ status: "loading" });
 
 type AuthUser = { id: string; email: string } | null;
 
+const noopSubscribe = () => () => {};
+
 function AuthStateProvider({ children }: { children: ReactNode }) {
   // undefined = ainda lendo a sessão salva no aparelho.
   const [user, setUser] = useState<AuthUser | undefined>(undefined);
+  // Modo demonstração: sessão salva no aparelho. undefined na renderização do servidor.
+  const demoSession = useSyncExternalStore(
+    isDemo ? subscribeDemoSession : noopSubscribe,
+    () => (isDemo ? getDemoSession() : null),
+    () => undefined,
+  );
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -39,7 +48,7 @@ function AuthStateProvider({ children }: { children: ReactNode }) {
   });
 
   let state: AuthState;
-  if (!isConfigured) state = { status: "unconfigured" };
+  if (isDemo) state = demoSession === undefined ? { status: "loading" } : demoSession ? { status: "signedIn", session: demoSession } : { status: "signedOut" };
   else if (user === undefined) state = { status: "loading" };
   else if (user === null) state = { status: "signedOut" };
   else if (me.isPending) state = { status: "loading" };

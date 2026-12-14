@@ -70,7 +70,7 @@ real, use o **Resend** (grátis até 3.000 e-mails por mês):
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = a chave anon public do passo 1
 2. Em **Deployments**, no último deploy, clique em **Redeploy**.
 
-Sem essas variáveis o app abre a tela "Configuração pendente".
+Sem essas variáveis o app roda como protótipo para demonstração (dados só no aparelho).
 
 ## 6. Primeiro acesso e lista de alunos
 

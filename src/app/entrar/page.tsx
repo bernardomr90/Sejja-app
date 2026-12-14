@@ -3,12 +3,112 @@
 import { useState } from "react";
 import { Symbol } from "@/components/Logo";
 import { academy } from "@/data/config";
-import { sendCode, verifyCode } from "@/lib/data";
+import type { Role } from "@/data/types";
+import { isDemo, sendCode, verifyCode } from "@/lib/data";
+import { demoSignIn } from "@/lib/demo";
 
 const input =
   "w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-[16px] text-paper placeholder:text-muted focus:border-graphite focus:outline-none";
 
 export default function SignInPage() {
+  return isDemo ? <DemoSignIn /> : <CodeSignIn />;
+}
+
+function Brand({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="pt-safe flex min-h-dvh flex-col pb-10">
+      <div className="mt-16 flex flex-1 flex-col">
+        <Symbol className="h-12 w-auto self-start text-paper" />
+        <p className="mt-6 text-[13px] font-semibold tracking-[0.42em]">SEJJA</p>
+        <h1 className="mt-14 text-[34px] font-semibold leading-[1.08] tracking-[-0.02em]">
+          O que você aprendeu, aula a aula.
+        </h1>
+        {children}
+      </div>
+      <p className="mt-10 text-center text-[11px] leading-relaxed text-muted">{academy.address}</p>
+    </div>
+  );
+}
+
+const PROFILES: { value: Role; label: string }[] = [
+  { value: "aluno", label: "Aluno" },
+  { value: "professor", label: "Professor" },
+  { value: "admin", label: "Administração" },
+];
+
+/** Protótipo para demonstração: entrada sem código, com escolha de perfil. */
+function DemoSignIn() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<Role>("aluno");
+  const [error, setError] = useState<string | null>(null);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return setError("Informe seu nome.");
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Informe um e-mail válido.");
+    demoSignIn(name.trim(), email.trim().toLowerCase(), role);
+  }
+
+  return (
+    <Brand>
+      <p className="mt-4 text-[15px] leading-relaxed text-stone">
+        Protótipo para demonstração. Escolha um perfil para ver o app como aluno, professor ou administração.
+      </p>
+      <form onSubmit={submit} className="mt-10 space-y-3" noValidate>
+        <div className="grid grid-cols-3 gap-1 rounded-xl border border-line p-1" role="radiogroup" aria-label="Perfil">
+          {PROFILES.map((p) => (
+            <button
+              key={p.value}
+              type="button"
+              role="radio"
+              aria-checked={role === p.value}
+              onClick={() => setRole(p.value)}
+              className={`rounded-lg py-2.5 text-[13px] transition-colors ${role === p.value ? "bg-paper font-medium text-ink" : "text-muted"}`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <input
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+          placeholder="Seu nome"
+          aria-label="Nome"
+          autoComplete="name"
+          className={input}
+        />
+        <input
+          type="email"
+          inputMode="email"
+          autoCapitalize="none"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setError(null);
+          }}
+          placeholder="seu@email.com"
+          aria-label="E-mail"
+          className={input}
+        />
+        <button type="submit" className="w-full rounded-xl bg-accent py-3.5 text-[15px] font-medium text-ink">
+          Entrar
+        </button>
+        <p className="pt-1 text-center text-[12px] text-muted">Os dados ficam só neste aparelho.</p>
+      </form>
+      {error && (
+        <p role="alert" className="mt-4 text-[14px] leading-relaxed text-[#C38E55]">
+          {error}
+        </p>
+      )}
+    </Brand>
+  );
+}
+
+function CodeSignIn() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Empty, ErrorBox, Loading } from "./States";
 import type { ClarityLevel, SurveySummary } from "@/data/types";
 import { formatMonth, formatShortDate } from "@/lib/dates";
-import { useSurveyDashboard } from "@/lib/data";
+import { isDemo, useSurveyDashboard } from "@/lib/data";
 import { lessonHref } from "@/lib/positions";
 
 const LEVEL = {
@@ -113,7 +113,7 @@ export function SurveyPanel({ admin }: { admin: boolean }) {
       )}
 
       {/* Clareza das aulas */}
-      <Heading aside={admin ? "Todas as aulas" : "Aulas registradas por você"}>Clareza das aulas</Heading>
+      <Heading aside={admin || isDemo ? "Todas as aulas" : "Aulas registradas por você"}>Clareza das aulas</Heading>
       {answered.length === 0 ? (
         <Empty>Nenhuma resposta ainda. No fim de cada aula, o aluno marca se entendeu bem, em parte ou não entendeu.</Empty>
       ) : (
