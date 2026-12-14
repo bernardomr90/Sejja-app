@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/* Tokens da marca SEJJA (manual de identidade, jul/2026). */
+@theme {
+  --color-ink: #000000;
+  --color-paper: #ffffff;
+  --color-graphite: #2a2c2b; /* Pantone Black 7C */
+  --color-stone: #a8a49e; /* Pantone Warm Gray 4C */
+  --color-accent: #8a9a90; /* Pantone 5645 — único destaque */
+  --color-line: #1c1d1c;
+  --color-surface: #0d0d0d;
+  --color-muted: #8c8984;
+
+  --font-sans: var(--font-brand), ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  background: var(--color-ink);
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Rótulos em caixa alta espaçada, à moda do manual (E Q U I L Í B R I O). */
+.eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.pb-nav {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: calc(1.25rem + env(safe-area-inset-top));
+}
