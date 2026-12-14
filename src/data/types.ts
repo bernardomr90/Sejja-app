@@ -1,7 +1,5 @@
 // Tipos dos dados do app. Os dados de exemplo ficam em ./mock.ts.
 
-export type Belt = "branca" | "azul" | "roxa" | "marrom" | "preta";
-
 /** Data no formato ISO curto: "AAAA-MM-DD". */
 export type IsoDate = string;
 
@@ -10,19 +8,16 @@ export interface Academy {
   tagline: string;
   address: string;
   instagram: string;
-  /** Link externo para o Next Fit (check-in, contrato, pagamento). */
+  /** Link externo para o Next Fit (check-in, contrato, pagamento, presenças, graus). */
   nextFitUrl: string;
 }
 
 export interface Student {
   firstName: string;
   fullName: string;
-  belt: Belt;
-  /** Grau atual dentro da faixa (0 a 4). */
-  degree: number;
-  memberSince: IsoDate;
 }
 
+/** Aula da grade fixa (horário), usada em "Próximas aulas". */
 export interface ClassSession {
   date: IsoDate;
   time: string; // "19:00"
@@ -39,49 +34,64 @@ export interface Principle {
   practice: string;
 }
 
-export interface CurriculumItem {
-  id: string;
-  title: string;
-  done: boolean;
-}
+/** Categorias do Método Raiz. */
+export type PositionCategory =
+  | "Base"
+  | "Guarda"
+  | "Passagem"
+  | "Raspagem"
+  | "Controle"
+  | "Finalização"
+  | "Defesa";
 
-export interface CurriculumModule {
-  id: string;
-  title: string;
-  items: CurriculumItem[];
-}
-
-export interface DegreeProgress {
-  /** Grau que o aluno está buscando. */
-  nextDegree: number;
-  classesAttended: number;
-  classesRequired: number;
-  /** Currículo do Método Raiz exigido para o próximo grau. */
-  curriculum: CurriculumModule[];
-}
-
-export interface WeeklyLesson {
-  block: string; // "Bloco 4 · Passagem de guarda"
-  weekLabel: string; // "14 a 19 de dezembro"
-  theme: string;
-  intro: string;
-  topics: { title: string; detail: string }[];
-  /** URL de embed (YouTube/Vimeo). Vazio = mostra o espaço reservado. */
-  videoUrl?: string;
-  coach: string;
-}
-
-export type RiskLevel = "vermelho" | "laranja" | "amarelo";
-
-export interface AtRiskStudent {
+/** Posição/técnica da biblioteca do Método Raiz. */
+export interface Position {
   id: string;
   name: string;
-  belt: Belt;
-  degree: number;
-  level: RiskLevel;
-  reason: string;
-  daysAway: number;
-  lastClass?: IsoDate;
-  suggestedAction: string;
-  owner: string;
+  category: PositionCategory;
+  steps: string[];
+  commonMistakes: string[];
+}
+
+export interface LessonVideo {
+  id: string;
+  title: string;
+  /** URL pública (YouTube/Vimeo embed ou arquivo). */
+  src?: string;
+  /** Id do vídeo salvo no aparelho (IndexedDB), enviado pela galeria. */
+  localId?: string;
+  positionId?: string;
+}
+
+/** Registro do que foi ensinado numa aula (diário de aulas). */
+export interface Lesson {
+  id: string;
+  date: IsoDate;
+  time: string;
+  className: string; // "SEJJA Training"
+  coach: string;
+  theme: string;
+  summary: string;
+  positionIds: string[];
+  /** Posições novas criadas pelo professor nesta aula (ainda fora da biblioteca). */
+  customPositions?: Position[];
+  videos: LessonVideo[];
+  /** true = criada no aparelho (Fase 1), pode ser editada/excluída. */
+  local?: boolean;
+}
+
+/** Anotação do aluno sobre uma aula. */
+export interface StudentNote {
+  lessonId: string;
+  text: string;
+  updatedAt: string; // ISO completo
+}
+
+/** Dúvida enviada ao professor a partir de uma aula. */
+export interface Question {
+  id: string;
+  lessonId: string;
+  studentName: string;
+  text: string;
+  createdAt: string; // ISO completo
 }

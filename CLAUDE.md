@@ -11,8 +11,12 @@ App da SEJJA, academia boutique de jiu-jitsu e yoga na Lagoa, Rio de Janeiro
 - **Idioma e tom:** português do Brasil. Tom direto e sóbrio, para público adulto
   (executivos, advogados, empreendedores, 25–50 anos). Sem gírias, sem exclamações em
   excesso, sem emojis. A marca "não mente nem conta vantagens".
-- **Next Fit é o sistema de gestão.** Pagamento, contratos e check-in ficam no Next Fit;
-  o app **não** refaz nada disso. No máximo, aponta para o Next Fit.
+- **Foco do app: diário de aulas.** O professor registra o que ensinou em cada aula
+  (tema, explicação, posições, vídeo enviado da galeria). O aluno vê o que aprendeu,
+  assiste ao vídeo, faz anotações e, se faltou, consulta depois o que perdeu.
+- **Next Fit é o sistema de gestão.** Pagamento, contratos, check-in, **presenças,
+  graduação e graus** ficam só no Next Fit (não há API pública; não duplicar lançamentos).
+  O app **não** refaz nada disso. No máximo, aponta para o Next Fit.
 - **Vocabulário da casa** (use sempre estes termos):
   - **Método Raiz:** a metodologia/currículo técnico da SEJJA.
   - **Graus:** as etapas de progressão dentro de cada faixa.
@@ -24,6 +28,10 @@ App da SEJJA, academia boutique de jiu-jitsu e yoga na Lagoa, Rio de Janeiro
 Fase 1: protótipo navegável, **sem login e sem banco de dados**. Todos os dados de
 exemplo ficam em `src/data/mock.ts` (tipos em `src/data/types.ts`). Telas e componentes
 não devem ter dados fixos no código; troque o mock e o app inteiro muda.
+O que é criado no app (aulas registradas pelo professor, anotações, favoritos, dúvidas)
+fica salvo **no próprio aparelho** via `src/lib/localStore.ts`: localStorage para dados
+e IndexedDB para os vídeos. Na Fase 2, esse módulo é trocado por API/banco e vídeo na
+nuvem, mantendo os mesmos hooks.
 Nomes de alunos no mock são fictícios. Nunca use dados reais de alunos.
 
 ## Identidade visual (manual da marca, OKNI e Luiza Aché, jul/2026)
@@ -42,10 +50,12 @@ Nomes de alunos no mock são fictícios. Nunca use dados reais de alunos.
 
 ## Estrutura
 
-- `src/app/`: rotas `/` (Início), `/grau` (Meu Grau), `/aula` (Aula da Semana),
-  `/treinos` (Treinos), `/professor` (Professor), além de `manifest.ts` (PWA).
+- `src/app/`: rotas `/` (Início), `/aulas` (diário), `/aulas/ver?id=` (aula),
+  `/tecnicas` (biblioteca do Método Raiz), `/caderno` (anotações e favoritos),
+  `/professor` (registrar aula, dúvidas), além de `manifest.ts` (PWA).
 - `src/components/`: componentes de UI reutilizáveis.
 - `src/data/`: tipos e dados de exemplo.
+- `src/lib/`: datas, posições e armazenamento local.
 - `public/sw.js`: service worker mínimo (cache do app shell).
 
 ## Comandos

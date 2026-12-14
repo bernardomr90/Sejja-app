@@ -12,10 +12,10 @@ const icon = (d: ReactNode) => (
 
 const items = [
   { href: "/", label: "Início", icon: icon(<><path d="M4 10.5 12 4l8 6.5V20H4z" /><path d="M10 20v-5h4v5" /></>) },
-  { href: "/grau", label: "Meu Grau", icon: icon(<><rect x="3" y="9" width="18" height="6" rx="1" /><path d="M14 9v6M16.5 9v6M19 9v6" /></>) },
-  { href: "/aula", label: "Aula", icon: icon(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9.5 4.5 2.5-4.5 2.5z" /></>) },
-  { href: "/treinos", label: "Treinos", icon: icon(<><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /><circle cx="12" cy="15" r="1.3" fill="currentColor" stroke="none" /></>) },
-  { href: "/professor", label: "Professor", icon: icon(<><circle cx="9" cy="8.5" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M16 6.5a3 3 0 0 1 0 5.5M17.5 14.5a5.5 5.5 0 0 1 3 4.5" /></>) },
+  { href: "/aulas", label: "Aulas", icon: icon(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9.5 4.5 2.5-4.5 2.5z" /></>) },
+  { href: "/tecnicas", label: "Técnicas", icon: icon(<><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></>) },
+  { href: "/caderno", label: "Caderno", icon: icon(<><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z" /><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h5.5" /></>) },
+  { href: "/professor", label: "Professor", icon: icon(<><circle cx="12" cy="8" r="3.2" /><path d="M5.5 20a6.5 6.5 0 0 1 13 0" /></>) },
 ];
 
 export function BottomNav() {
