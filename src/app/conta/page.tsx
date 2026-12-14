@@ -15,7 +15,7 @@ export default function AccountPage() {
   const rows = [
     { label: "Nome", value: session.name },
     { label: "E-mail", value: session.email },
-    { label: "Perfil", value: { aluno: "Aluno", professor: "Professor", admin: "Professor (administração)" }[session.role] },
+    { label: "Perfil", value: { aluno: "Aluno", professor: "Professor", admin: "Professor" }[session.role] },
   ];
 
   return (

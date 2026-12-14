@@ -32,8 +32,8 @@ function Brand({ children }: { children: React.ReactNode }) {
 
 const PROFILES: { value: Role; label: string }[] = [
   { value: "aluno", label: "Aluno" },
-  { value: "professor", label: "Professor" },
-  { value: "admin", label: "Administração" },
+  // Na demonstração o professor entra com todas as funções (inclusive Acessos).
+  { value: "admin", label: "Professor" },
 ];
 
 /** Protótipo para demonstração: entrada sem código, com escolha de perfil. */
@@ -53,10 +53,10 @@ function DemoSignIn() {
   return (
     <Brand>
       <p className="mt-4 text-[15px] leading-relaxed text-stone">
-        Protótipo para demonstração. Escolha um perfil para ver o app como aluno, professor ou administração.
+        Protótipo para demonstração. Escolha um perfil para ver o app como aluno ou como professor.
       </p>
       <form onSubmit={submit} className="mt-10 space-y-3" noValidate>
-        <div className="grid grid-cols-3 gap-1 rounded-xl border border-line p-1" role="radiogroup" aria-label="Perfil">
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-line p-1" role="radiogroup" aria-label="Perfil">
           {PROFILES.map((p) => (
             <button
               key={p.value}
