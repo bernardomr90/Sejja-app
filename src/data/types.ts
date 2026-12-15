@@ -31,9 +31,8 @@ export interface ClassSession {
 export interface Principle {
   /** Sempre no formato "Seja X". */
   title: string;
-  text: string;
-  /** Uma ação concreta para a semana. */
-  practice: string;
+  /** Segunda linha do fundamento (nem todos têm). */
+  text?: string;
 }
 
 /** Categorias do Método Raiz. */
@@ -218,5 +217,5 @@ export interface ManualSection {
   /** Parágrafos do texto. Vazio enquanto os professores não enviam o texto. */
   body?: string[];
   /** Conteúdo ilustrado próprio no lugar do texto (ex.: faixas da graduação). */
-  component?: "graduation";
+  component?: "graduation" | "code";
 }

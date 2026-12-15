@@ -47,8 +47,9 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   O estado de login fica em `src/components/AuthProvider.tsx`. Variáveis de ambiente:
   `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (sem elas, modo
   demonstração).
-- **Configuração da casa** (academia, turmas, professores, grade semanal, Código SEJJA)
-  fica em `src/data/config.ts`; tipos em `src/data/types.ts`. Telas não têm dados fixos.
+- **Configuração da casa** (academia, turmas, professores, grade semanal, Código Sejja)
+  fica em `src/data/config.ts`; o Código Sejja oficial são os 12 fundamentos do quadro da
+  academia (um por semana no Início; lista completa em Manual > Código de ética); tipos em `src/data/types.ts`. Telas não têm dados fixos.
 - **Conteúdo nasce no app:** o professor registra a aula (um tema pode valer para vários
   dias e turmas), e cada posição nova entra na biblioteca do Método Raiz. Não carregar
   posições ou aulas inventadas no banco.

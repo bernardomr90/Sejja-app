@@ -16,7 +16,7 @@ export function Home() {
   if (!today) return null;
 
   const principle = principleOfWeek(today);
-  const principleWord = principle.title.replace(/^Seja\s+/i, "");
+  const principleWord = principle.title.replace(/^Seja\s+/i, "").replace(/\.$/, "");
   const upcoming = upcomingClasses(today, nowInRio().time);
 
   return (
@@ -37,15 +37,17 @@ export function Home() {
       <MonthlySurvey />
 
       {/* Código SEJJA */}
-      <SectionTitle aside="Princípio da semana">Código SEJJA</SectionTitle>
+      <SectionTitle aside="Fundamento da semana">Código Sejja</SectionTitle>
       <Card className="relative overflow-hidden" padding="p-6">
         <p className="text-sm text-muted">Seja</p>
-        <p className="mt-1 text-[40px] font-semibold leading-none tracking-[-0.03em] text-accent">{principleWord}</p>
-        <p className="mt-6 text-[15px] leading-relaxed text-stone">{principle.text}</p>
-        <div className="mt-6 border-t border-line pt-5">
-          <p className="eyebrow mb-2">Nesta semana</p>
-          <p className="text-[15px] leading-relaxed text-paper">{principle.practice}</p>
-        </div>
+        <p
+          className={`mt-1 font-semibold tracking-[-0.03em] text-accent ${
+            principleWord.length > 14 ? "text-[28px] leading-[1.1]" : "text-[40px] leading-none"
+          }`}
+        >
+          {principleWord}
+        </p>
+        {principle.text && <p className="mt-6 text-[15px] leading-relaxed text-stone">{principle.text}</p>}
       </Card>
 
       {/* Próximas aulas da grade */}

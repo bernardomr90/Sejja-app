@@ -50,31 +50,25 @@ export const schedule: ScheduleSlot[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Código SEJJA. Um princípio por semana, em rodízio.
-// Texto provisório: substituir pelo texto oficial dos sócios.
+// Código Sejja oficial (quadro da academia). Um fundamento por semana, em rodízio no Início.
 // ---------------------------------------------------------------------------
 
+export const codeIntro =
+  "Isto não é uma lista de regras. É o que somos antes da técnica — em como chegamos, como tratamos o outro e como estamos presentes. Sejja vem de Seja. E começa aqui, a cada vez que se pisa no tatame.";
+
 export const codePrinciples: Principle[] = [
-  {
-    title: "Seja Presente",
-    text: "O treino começa quando você pisa no tatame, não quando o professor chama. Deixe o telefone, o escritório e a pressa do lado de fora.",
-    practice: "Nesta semana, chegue cinco minutos antes e use esse tempo para aquecer em silêncio.",
-  },
-  {
-    title: "Seja Constante",
-    text: "Duas aulas por semana, todas as semanas, valem mais do que cinco aulas numa semana e nenhuma na seguinte. A técnica se consolida na repetição.",
-    practice: "Marque na agenda os dois horários da semana como se fossem reuniões.",
-  },
-  {
-    title: "Seja Preciso",
-    text: "Menos força, mais detalhe. Um ajuste de pegada resolve o que dez quilos de esforço não resolvem.",
-    practice: "Escolha um detalhe da última aula e repita até sair sem pensar.",
-  },
-  {
-    title: "Seja Humilde",
-    text: "Todo mundo já foi faixa branca. Bater é parte do processo e não diz nada sobre quem você é.",
-    practice: "Peça a um colega mais graduado para corrigir uma posição sua.",
-  },
+  { title: "Seja pontual.", text: "O tempo do outro também é seu compromisso." },
+  { title: "Seja humilde.", text: "Quem chega sabendo tudo para de aprender." },
+  { title: "Seja gentil com quem começa.", text: "Você também já foi iniciante." },
+  { title: "Seja disciplinado.", text: "A constância é a técnica mais avançada." },
+  { title: "Seja respeitoso com quem te ensina.", text: "E com quem está aprendendo junto com você." },
+  { title: "Seja cuidadoso com o tatame.", text: "É nele que tudo acontece." },
+  { title: "Seja prudente.", text: "Saber a hora de parar também é técnica." },
+  { title: "Seja um bom parceiro.", text: "No treino, você forma o outro tanto quanto a si mesmo." },
+  { title: "Seja contido na força e generoso na intenção." },
+  { title: "Seja resiliente.", text: "O tatame também ensina a perder." },
+  { title: "Seja grato.", text: "Cada treino é um dia que você escolheu evoluir." },
+  { title: "Seja presente.", text: "O jiu-jitsu só acontece no agora." },
 ];
 
 /** Categorias do Método Raiz. */
