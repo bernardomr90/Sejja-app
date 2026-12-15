@@ -208,3 +208,13 @@ export interface AccessEntry {
   joinedAt: string | null;
   lastSeenAt: string | null;
 }
+
+/** Seção do Manual do aluno (conteúdo em src/data/manual.ts). */
+export interface ManualSection {
+  id: string;
+  title: string;
+  /** Uma linha sobre o que a seção cobre. */
+  summary: string;
+  /** Parágrafos do texto. Vazio enquanto os professores não enviam o texto. */
+  body?: string[];
+}
