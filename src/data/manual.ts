@@ -25,6 +25,7 @@ export const manualSections: ManualSection[] = [
     id: "faixas",
     title: "Graduação: faixas e graus",
     summary: "O sistema de faixas e graus da IBJJF, com idades mínimas e tempos de cada faixa.",
+    component: "graduation",
   },
   {
     id: "graduacao-sejja",
