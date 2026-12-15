@@ -17,6 +17,7 @@ const items = [
   { href: "/aulas", label: "Aulas", icon: icon(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9.5 4.5 2.5-4.5 2.5z" /></>) },
   { href: "/tecnicas", label: "Técnicas", icon: icon(<><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></>) },
   { href: "/caderno", label: "Caderno", icon: icon(<><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z" /><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h5.5" /></>) },
+  { href: "/manual", label: "Manual", icon: icon(<><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5C7 18 10 18.5 12 20c2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" /><path d="M12 6.5V20" /></>) },
   { href: "/professor", label: "Professor", icon: icon(<><circle cx="12" cy="8" r="3.2" /><path d="M5.5 20a6.5 6.5 0 0 1 13 0" /></>) },
 ];
 
@@ -24,8 +25,10 @@ export function BottomNav() {
   const pathname = usePathname();
   const session = useSession();
   if (!session || pathname === "/entrar") return null;
-  // A aba Professor só aparece para professores.
-  const visible = items.filter((i) => i.href !== "/professor" || isStaff(session));
+  // A aba Professor só aparece para professores; o Manual, só para alunos.
+  const visible = items.filter((i) =>
+    i.href === "/professor" ? isStaff(session) : i.href === "/manual" ? !isStaff(session) : true,
+  );
   return (
     <nav
       aria-label="Navegação principal"
