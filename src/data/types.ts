@@ -217,4 +217,6 @@ export interface ManualSection {
   summary: string;
   /** Parágrafos do texto. Vazio enquanto os professores não enviam o texto. */
   body?: string[];
+  /** Conteúdo ilustrado próprio no lugar do texto (ex.: faixas da graduação). */
+  component?: "graduation";
 }

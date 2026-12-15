@@ -81,7 +81,9 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
 - `src/app/`: rotas `/entrar` (login), `/conta` (minha conta), `/` (Início), `/aulas` (diário), `/aulas/ver?id=` (aula),
   `/tecnicas` (biblioteca do Método Raiz), `/caderno` (anotações e favoritos),
   `/manual` (Manual do aluno: Código SEJJA, conduta, ética, regras do tatame e graduação;
-  aba só para alunos; textos em `src/data/manual.ts`, preenchidos quando os sócios enviarem),
+  aba só para alunos; textos em `src/data/manual.ts`, preenchidos quando os sócios enviarem;
+  faixas e graus da IBJJF em `src/data/graduation.ts`, desenhadas em `Belt.tsx`; só referência,
+  o registro da graduação continua no Next Fit),
   `/professor` (abas Aulas, Dúvidas, Pesquisa e Acessos), além de `manifest.ts` (PWA).
 - `src/components/`: componentes de UI reutilizáveis.
 - `src/data/`: tipos e configuração da casa.
