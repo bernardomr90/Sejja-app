@@ -3,7 +3,7 @@ import type { ManualSection } from "./types";
 /**
  * Manual do aluno. Só a estrutura por enquanto: os textos oficiais serão enviados
  * pelos sócios. Para preencher, inclua os parágrafos em `body` (um item por parágrafo).
- * O Código SEJJA vem de `codePrinciples` (src/data/config.ts).
+ * O Código de ética mostra o Código Sejja de `codePrinciples` (src/data/config.ts).
  */
 export const manualSections: ManualSection[] = [
   {
@@ -14,7 +14,8 @@ export const manualSections: ManualSection[] = [
   {
     id: "etica",
     title: "Código de ética",
-    summary: "Os compromissos de quem treina na SEJJA com a academia, os colegas e a arte.",
+    summary: "O Código Sejja: os 12 fundamentos da casa.",
+    component: "code",
   },
   {
     id: "tatame",

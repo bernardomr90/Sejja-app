@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { codePrinciples } from "@/data/config";
 import { manualPending, manualSections } from "@/data/manual";
+import { CodeSejja } from "./CodeSejja";
 import { Graduation } from "./Graduation";
 
 function Section({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
@@ -21,19 +21,11 @@ function Section({ title, summary, children }: { title: string; summary: string;
 export function Manual() {
   return (
     <div className="space-y-3">
-      <Section title="Código SEJJA" summary="Os princípios da casa, sempre no formato Seja.">
-        <ul className="space-y-5">
-          {codePrinciples.map((p) => (
-            <li key={p.title}>
-              <p className="text-[15px] font-medium text-accent">{p.title}</p>
-              <p className="mt-1 text-[15px] leading-relaxed text-stone">{p.text}</p>
-            </li>
-          ))}
-        </ul>
-      </Section>
       {manualSections.map((s) => (
         <Section key={s.id} title={s.title} summary={s.summary}>
-          {s.component === "graduation" ? (
+          {s.component === "code" ? (
+            <CodeSejja />
+          ) : s.component === "graduation" ? (
             <Graduation />
           ) : s.body?.length ? (
             <div className="space-y-3">
