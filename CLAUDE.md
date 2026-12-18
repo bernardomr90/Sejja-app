@@ -29,7 +29,9 @@ App da SEJJA, academia boutique de jiu-jitsu e yoga na Lagoa, Rio de Janeiro
 alunos). Sem as variáveis do Supabase, ele roda em **modo demonstração**
 (`src/lib/demo.ts`): entrada sem código com escolha de perfil (aluno ou
 professor; o professor da demonstração entra como `admin` e vê tudo, inclusive Acessos), tudo salvo no próprio aparelho e conteúdo de exemplo fictício em
-`src/data/demo-content.ts` (usado só nesse modo, nunca no banco). Em /conta há
+`src/data/demo-content.ts` (usado só nesse modo, nunca no banco). Os exemplos seguem o programa de
+16 semanas (uma aula por semana do ciclo atual, até hoje) e têm versão (`DEMO_VERSION`): ao
+mudá-la, os aparelhos trocam os exemplos e mantêm o que foi criado neles. Em /conta há
 "Recomeçar demonstração". Cada função de `src/lib/data.ts` escolhe entre Supabase e
 demonstração (`isDemo`); toda função nova precisa dos dois caminhos.
 O modo real abaixo já está pronto e só liga quando as variáveis forem cadastradas na Vercel.

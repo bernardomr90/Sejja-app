@@ -4,7 +4,7 @@
 // (localStorage), começando com o conteúdo de exemplo de src/data/demo-content.ts.
 // Mesmas operações de src/lib/data.ts, para as telas não mudarem.
 
-import { demoSeed, type DemoDb } from "@/data/demo-content";
+import { DEMO_VERSION, demoSeed, type DemoDb } from "@/data/demo-content";
 import type {
   AccessEntry,
   Lesson,
@@ -27,16 +27,71 @@ const SESSION_KEY = "sejja.demo.session";
 // Armazenamento
 // ---------------------------------------------------------------------------
 
+// Turmas da grade antiga, renomeadas na migração.
+const OLD_CLASSES: Record<string, string> = {
+  "SEJJA Training": "Jiu-Jítsu Adultos",
+  "SEJJA Flow": "Jiu-Jítsu Adultos",
+  "SEJJA No-Gi": "Jiu-Jítsu No Gi",
+  "SEJJA Women": "Feminino",
+  "SEJJA Rounds": "Open Mat",
+  "SEJJA Open": "Open Mat",
+};
+
+/**
+ * Exemplos de uma versão anterior: troca pelos exemplos novos e mantém o que foi criado
+ * no aparelho (aulas, posições usadas por elas, anotações, favoritos, dúvidas, pesquisas,
+ * respostas e acessos).
+ */
+function migrate(old: DemoDb): DemoDb {
+  const db = demoSeed(nowInRio().date, nowInRio().time);
+  const mine = (old.lessons ?? []).filter((l) => l.createdBy);
+  const keep = new Set(mine.map((l) => l.id));
+  for (const l of mine) for (const s of l.sessions) s.className = OLD_CLASSES[s.className] ?? s.className;
+
+  const used = new Set(mine.flatMap((l) => l.positionIds));
+  const seedIds = new Set(db.positions.map((p) => p.id));
+  const extraPositions = (old.positions ?? []).filter((p) => used.has(p.id) && !seedIds.has(p.id));
+
+  const notes: DemoDb["notes"] = {};
+  for (const [user, byLesson] of Object.entries(old.notes ?? {})) {
+    const kept = Object.fromEntries(Object.entries(byLesson).filter(([lessonId]) => keep.has(lessonId)));
+    if (Object.keys(kept).length) notes[user] = kept;
+  }
+  const validPositions = new Set([...seedIds, ...extraPositions.map((p) => p.id)]);
+  const favorites: DemoDb["favorites"] = {};
+  for (const [user, favs] of Object.entries(old.favorites ?? {})) {
+    const kept = favs.filter((f) => validPositions.has(f));
+    if (kept.length) favorites[user] = kept;
+  }
+  const seedUsers = new Set(db.access.map((a) => a.email));
+
+  return {
+    ...db,
+    positions: [...db.positions, ...extraPositions],
+    lessons: [...db.lessons, ...mine],
+    notes,
+    favorites,
+    questions: [...db.questions, ...(old.questions ?? []).filter((q) => keep.has(q.lessonId))],
+    feedback: [...db.feedback, ...(old.feedback ?? []).filter((f) => keep.has(f.lessonId))],
+    surveyResponses: [...db.surveyResponses, ...(old.surveyResponses ?? []).filter((r) => !seedUsers.has(r.userId))],
+    access: [...db.access, ...(old.access ?? []).filter((a) => !seedUsers.has(a.email))],
+  };
+}
+
 function load(): DemoDb {
   const raw = window.localStorage.getItem(DB_KEY);
   if (raw) {
     try {
-      return JSON.parse(raw) as DemoDb;
+      const db = JSON.parse(raw) as DemoDb;
+      if ((db.version ?? 1) >= DEMO_VERSION) return db;
+      const migrated = migrate(db);
+      save(migrated);
+      return migrated;
     } catch {
       /* recomeça abaixo */
     }
   }
-  const db = demoSeed(nowInRio().date);
+  const db = demoSeed(nowInRio().date, nowInRio().time);
   save(db);
   return db;
 }
