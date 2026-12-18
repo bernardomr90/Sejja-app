@@ -6,7 +6,8 @@ import { PositionDetail } from "./PositionDetail";
 import { Empty, ErrorBox, Loading } from "./States";
 import { categories } from "@/data/config";
 import { formatShortDate } from "@/lib/dates";
-import { useFavorites, useLessons, usePositions } from "@/lib/data";
+import { useFavorites, useLessons, usePositions, useProgramContent } from "@/lib/data";
+import { programBlocks } from "@/data/program";
 import { lessonHref } from "@/lib/positions";
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -15,11 +16,12 @@ const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 export function TechniqueLibrary() {
   const positions = usePositions();
   const lessons = useLessons();
+  const program = useProgramContent();
   const favs = useFavorites();
   const [onlyFavs, setOnlyFavs] = useState(false);
   const [query, setQuery] = useState("");
 
-  const ready = !positions.isPending && !lessons.isPending;
+  const ready = !positions.isPending && !lessons.isPending && !program.isPending;
 
   // Link vindo do Caderno (/tecnicas#id): abre e rola até a posição.
   useEffect(() => {
@@ -57,6 +59,8 @@ export function TechniqueLibrary() {
   const q = norm(query.trim());
   const list = all.filter((p) => (!onlyFavs || favs.includes(p.id)) && (!q || norm(p.name).includes(q)));
   const allLessons = lessons.data ?? [];
+  const programWeeks = Object.values(program.data ?? {});
+  const themeOf = Object.fromEntries(programBlocks.flatMap((b) => b.weeks).map((w) => [w.n, w.theme]));
 
   return (
     <>
@@ -104,6 +108,7 @@ export function TechniqueLibrary() {
             <div className="divide-y divide-line rounded-2xl border border-line">
               {items.map((p) => {
                 const seenIn = allLessons.filter((l) => l.positions.some((x) => x.id === p.id));
+                const inWeeks = programWeeks.filter((w) => w.positions.some((x) => x.id === p.id)).map((w) => w.week);
                 return (
                   <details key={p.id} id={p.id} className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
@@ -112,7 +117,9 @@ export function TechniqueLibrary() {
                         {favs.includes(p.id) && <span className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" />}
                       </span>
                       <span className="flex items-center gap-3 text-[12px] text-muted">
-                        {seenIn.length} {seenIn.length === 1 ? "aula" : "aulas"}
+                        {seenIn.length === 0 && inWeeks.length > 0
+                          ? `Semana ${String(inWeeks[0]).padStart(2, "0")}`
+                          : `${seenIn.length} ${seenIn.length === 1 ? "aula" : "aulas"}`}
                         <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={1.5}>
                           <path d="m3 4.5 3 3 3-3" />
                         </svg>
@@ -120,10 +127,18 @@ export function TechniqueLibrary() {
                     </summary>
                     <div className="px-3 pb-4">
                       <PositionDetail position={p} />
-                      {seenIn.length > 0 && (
+                      {seenIn.length + inWeeks.length > 0 && (
                         <div className="mt-3 px-2">
                           <p className="eyebrow mb-2">Aparece em</p>
                           <ul className="space-y-1.5">
+                            {inWeeks.map((n) => (
+                              <li key={`w${n}`}>
+                                <Link href={`/aulas/semana?n=${n}`} className="flex justify-between gap-3 text-[14px] text-stone hover:text-paper">
+                                  <span>{themeOf[n]}</span>
+                                  <span className="shrink-0 tabular-nums text-muted">Semana {String(n).padStart(2, "0")}</span>
+                                </Link>
+                              </li>
+                            ))}
                             {seenIn.map((l) => (
                               <li key={l.id}>
                                 <Link href={lessonHref(l.id)} className="flex justify-between gap-3 text-[14px] text-stone hover:text-paper">

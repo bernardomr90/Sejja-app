@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSession } from "./AuthProvider";
+import { LockIcon, releaseLabel } from "./ProgramWeekDetail";
 import { Loading } from "./States";
 import { programNote } from "@/data/program";
 import { isStaff, type LessonEntry } from "@/data/types";
-import { formatShortDate, parseIso, useToday } from "@/lib/dates";
-import { useLessonEntries } from "@/lib/data";
+import { formatShortDate, nowInRio, parseIso, useToday } from "@/lib/dates";
+import { hasContent, useLessonEntries, useProgramContent } from "@/lib/data";
 import { lessonHref } from "@/lib/positions";
-import { cycleWeeks, programWeekOf } from "@/lib/program";
+import { cycleWeeks, isReleased, programWeekOf } from "@/lib/program";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const year = (iso: string) => parseIso(iso).getUTCFullYear();
@@ -20,6 +21,7 @@ export function Program() {
   const today = useToday();
   const user = useSession();
   const { entries, isPending } = useLessonEntries();
+  const program = useProgramContent();
   const current = today ? programWeekOf(today) : null;
   const [offset, setOffset] = useState(0);
 
@@ -35,12 +37,13 @@ export function Program() {
     return map;
   }, [entries]);
 
-  if (!today || !current || isPending) return <Loading />;
+  if (!today || !current || isPending || program.isPending) return <Loading />;
 
   const cycle = current.cycle + offset;
   const weeks = cycleWeeks(cycle);
   const blocks = [...new Set(weeks.map((w) => w.block))];
   const staff = isStaff(user);
+  const now = nowInRio();
 
   return (
     <div>
@@ -74,6 +77,9 @@ export function Program() {
                 const isCurrent = w.start === current.start;
                 const past = w.end < today && !isCurrent;
                 const lessons = byWeek.get(w.start) ?? [];
+                const open = isReleased(w.n, now);
+                const ready = hasContent(program.data?.[w.n]);
+                const href = `/aulas/semana?n=${w.n}`;
                 return (
                   <li
                     key={w.start}
@@ -84,12 +90,35 @@ export function Program() {
                     </span>
                     <div className={past ? "opacity-70" : ""}>
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className={`text-[15px] leading-snug ${w.week.highlight ? "font-semibold" : "font-medium"}`}>{w.week.theme}</p>
+                        {open || staff ? (
+                          <Link
+                            href={href}
+                            className={`text-[15px] leading-snug underline decoration-line underline-offset-4 ${w.week.highlight ? "font-semibold" : "font-medium"}`}
+                          >
+                            {w.week.theme}
+                          </Link>
+                        ) : (
+                          <p className={`text-[15px] leading-snug ${w.week.highlight ? "font-semibold" : "font-medium"}`}>{w.week.theme}</p>
+                        )}
                         <span className="shrink-0 text-[12px] tabular-nums text-muted">
                           {formatShortDate(w.start)} a {formatShortDate(w.end)}
                         </span>
                       </div>
                       <p className="mt-1 text-[13px] leading-relaxed text-stone">{w.week.description}</p>
+                      {staff ? (
+                        <p className="mt-2 text-[12px] text-muted">
+                          <span className={ready ? "text-accent" : ""}>{ready ? "Conteúdo pronto" : "Sem conteúdo"}</span>
+                          {" · "}
+                          {open ? "Aberta para alunos" : `Libera em ${releaseLabel(w.n)}`}
+                        </p>
+                      ) : (
+                        !open && (
+                          <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted">
+                            <LockIcon className="h-3.5 w-3.5" />
+                            Libera em {releaseLabel(w.n)}
+                          </p>
+                        )
+                      )}
                       {isCurrent && (
                         <span className="mt-2 inline-block rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-medium text-ink">Esta semana</span>
                       )}

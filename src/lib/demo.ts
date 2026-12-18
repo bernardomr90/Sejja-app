@@ -11,13 +11,15 @@ import type {
   LessonFeedback,
   MonthlySurvey,
   Position,
+  ProgramContent,
   Question,
   Role,
   Session,
   StudentNote,
 } from "@/data/types";
-import type { LessonDraft, SurveyDashboard } from "./data";
+import type { LessonDraft, ProgramWeekDraft, SurveyDashboard } from "./data";
 import { nowInRio } from "./dates";
+import { isReleased } from "./program";
 import { youTubeId } from "./youtube";
 
 const DB_KEY = "sejja.demo.db";
@@ -48,7 +50,9 @@ function migrate(old: DemoDb): DemoDb {
   const keep = new Set(mine.map((l) => l.id));
   for (const l of mine) for (const s of l.sessions) s.className = OLD_CLASSES[s.className] ?? s.className;
 
-  const used = new Set(mine.flatMap((l) => l.positionIds));
+  // Programa gravado no aparelho (versões a partir da 3) continua valendo.
+  const program = old.program ?? db.program;
+  const used = new Set([...mine.flatMap((l) => l.positionIds), ...Object.values(program).flatMap((w) => w.positionIds)]);
   const seedIds = new Set(db.positions.map((p) => p.id));
   const extraPositions = (old.positions ?? []).filter((p) => used.has(p.id) && !seedIds.has(p.id));
 
@@ -68,6 +72,7 @@ function migrate(old: DemoDb): DemoDb {
   return {
     ...db,
     positions: [...db.positions, ...extraPositions],
+    program,
     lessons: [...db.lessons, ...mine],
     notes,
     favorites,
@@ -193,8 +198,60 @@ export function demoLessons(): Lesson[] {
   }));
 }
 
+/** Semanas do programa que o usuário pode ver: professores todas; alunos só as já abertas. */
+function visibleWeeks(db: DemoDb, user: Session | null): number[] {
+  const now = nowInRio();
+  return Object.keys(db.program)
+    .map(Number)
+    .filter((n) => (user && staff(user)) || isReleased(n, now));
+}
+
 export function demoPositions(): Position[] {
-  return [...load().positions].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const db = load();
+  const user = getDemoSession();
+  let list = db.positions;
+  // Como o RLS do banco: o aluno só vê posições de aulas do diário ou de semanas abertas.
+  if (!user || !staff(user)) {
+    const ok = new Set([
+      ...db.lessons.flatMap((l) => l.positionIds),
+      ...visibleWeeks(db, user).flatMap((n) => db.program[n].positionIds),
+    ]);
+    list = list.filter((p) => ok.has(p.id));
+  }
+  return [...list].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
+export function demoProgram(): Record<number, ProgramContent> {
+  const db = load();
+  const byId = Object.fromEntries(db.positions.map((p) => [p.id, p]));
+  return Object.fromEntries(
+    visibleWeeks(db, getDemoSession()).map((n) => {
+      const w = db.program[n];
+      return [n, { week: n, summary: w.summary, positions: w.positionIds.map((pid) => byId[pid]).filter(Boolean), videos: w.videos }];
+    }),
+  );
+}
+
+export function demoSaveProgramWeek(draft: ProgramWeekDraft) {
+  if (!staff(me())) throw new Error("Você não tem permissão para esta ação.");
+  update((db) => {
+    const positionIds = draft.positions.map((p) => {
+      if ("id" in p) return p.id;
+      const created: Position = { id: id("p"), name: p.name, category: p.category, steps: p.steps, commonMistakes: p.commonMistakes };
+      db.positions.push(created);
+      return created.id;
+    });
+    db.program[draft.week] = {
+      summary: draft.summary,
+      positionIds: [...new Set(positionIds)],
+      videos: draft.videos.map((v) => ({
+        id: id("v"),
+        title: v.title,
+        src: `https://youtu.be/${youTubeId(v.url)}`,
+        positionId: v.positionIndex !== undefined ? positionIds[v.positionIndex] : undefined,
+      })),
+    };
+  });
 }
 
 export function demoSaveLesson(draft: LessonDraft): string {

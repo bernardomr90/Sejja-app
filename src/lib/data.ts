@@ -18,6 +18,7 @@ import type {
   MonthlySurvey,
   Position,
   PositionCategory,
+  ProgramContent,
   PositionClarity,
   Question,
   Role,
@@ -251,6 +252,88 @@ export async function deleteLesson(id: string) {
   const { error } = await sb().from("lessons").delete().eq("id", id);
   if (error) fail(error, "Não foi possível excluir a aula.");
   await queryClient.invalidateQueries({ queryKey: ["lessons"] });
+}
+
+// ---------------------------------------------------------------------------
+// Programa de 16 semanas: conteúdo gravado com antecedência
+// ---------------------------------------------------------------------------
+
+type ProgramRow = {
+  week: number;
+  summary: string;
+  program_week_positions: { ord: number; positions: PositionRow | null }[];
+  program_week_videos: { id: string; title: string; url: string; position_id: string | null; ord: number }[];
+};
+
+/**
+ * Conteúdo das semanas do programa, por número da semana. O aluno recebe só as semanas
+ * já abertas (o banco filtra pelo RLS; na demonstração, o filtro é feito aqui no aparelho).
+ */
+async function fetchProgram(): Promise<Record<number, ProgramContent>> {
+  if (isDemo) return local(demo.demoProgram);
+  const { data, error } = await sb()
+    .from("program_weeks")
+    .select(`week, summary,
+      program_week_positions (ord, positions (id, name, category, steps, common_mistakes)),
+      program_week_videos (id, title, url, position_id, ord)`);
+  if (error) fail(error, "Não foi possível carregar o programa.");
+  return Object.fromEntries(
+    (data as unknown as ProgramRow[]).map((r) => [
+      r.week,
+      {
+        week: r.week,
+        summary: r.summary,
+        positions: r.program_week_positions
+          .filter((x) => x.positions)
+          .sort((a, b) => a.ord - b.ord)
+          .map((x) => toPosition(x.positions!)),
+        videos: r.program_week_videos
+          .sort((a, b) => a.ord - b.ord)
+          .map((v) => ({ id: v.id, title: v.title, src: v.url, positionId: v.position_id ?? undefined })),
+      },
+    ]),
+  );
+}
+
+export function useProgramContent() {
+  return useQuery({ queryKey: ["program"], queryFn: fetchProgram });
+}
+
+/** Semana com algum conteúdo gravado. */
+export const hasContent = (c?: ProgramContent) => !!c && (!!c.summary.trim() || c.positions.length > 0 || c.videos.length > 0);
+
+export interface ProgramWeekDraft {
+  week: number;
+  summary: string;
+  positions: LessonDraft["positions"];
+  videos: LessonDraft["videos"];
+}
+
+export async function saveProgramWeek(draft: ProgramWeekDraft) {
+  if (isDemo) {
+    await local(() => demo.demoSaveProgramWeek(draft));
+  } else {
+    const p = {
+      week: draft.week,
+      summary: draft.summary,
+      positions: draft.positions.map((pos) =>
+        "id" in pos
+          ? { id: pos.id }
+          : { name: pos.name, category: pos.category, steps: pos.steps, common_mistakes: pos.commonMistakes },
+      ),
+      videos: draft.videos.map((v) => ({
+        title: v.title,
+        url: `https://youtu.be/${youTubeId(v.url)}`,
+        position_index: v.positionIndex ?? null,
+      })),
+    };
+    const { error } = await sb().rpc("save_program_week", { p });
+    if (error) fail(error, "Não foi possível salvar a semana. Tente de novo.");
+  }
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["program"] }),
+    queryClient.invalidateQueries({ queryKey: ["positions"] }),
+  ]);
 }
 
 // ---------------------------------------------------------------------------
