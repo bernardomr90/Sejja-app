@@ -7,6 +7,7 @@ import { classNames } from "@/data/config";
 import type { LessonEntry } from "@/data/types";
 import { useToday, weekLabel, weekStart } from "@/lib/dates";
 import { useLessonEntries, useNotes } from "@/lib/data";
+import { programWeekOf } from "@/lib/program";
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -66,7 +67,7 @@ export function LessonsList() {
                   active ? "border-paper bg-paper text-ink" : "border-line text-stone hover:border-graphite"
                 }`}
               >
-                {t ? t.replace("SEJJA ", "") : "Todas"}
+                {t ?? "Todas"}
               </button>
             );
           })}
@@ -77,7 +78,13 @@ export function LessonsList() {
 
       {groups.map(([week, items]) => (
         <section key={week} className="mt-8">
-          <h2 className="eyebrow mb-3">{weekLabel(week, today)}</h2>
+          <h2 className="eyebrow mb-3">
+            {weekLabel(week, today)}
+            <span className="text-accent">
+              {" · "}
+              {String(programWeekOf(week).n).padStart(2, "0")} {programWeekOf(week).week.theme}
+            </span>
+          </h2>
           <div className="space-y-3">
             {items.map((e) => (
               <LessonCard key={e.key} entry={e} hasNote={!!notes[e.lesson.id]} />
