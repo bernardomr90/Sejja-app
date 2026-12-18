@@ -38,13 +38,13 @@ export function Home() {
       <LatestLesson today={today} />
 
       {/* Método Raiz: semana do ciclo de 16 semanas */}
-      <SectionTitle aside={`Semana ${String(program.n).padStart(2, "0")} de 16`}>Método Raiz</SectionTitle>
+      <SectionTitle aside={`Ciclo ${program.cycle} · Semana ${String(program.n).padStart(2, "0")} de 16`}>Método Raiz</SectionTitle>
       <Card padding="p-6">
         <p className="eyebrow">{program.block}</p>
         <p className="mt-3 text-[26px] font-semibold leading-[1.1] tracking-[-0.02em]">{program.week.theme}</p>
         <p className="mt-2 text-[15px] leading-relaxed text-stone">{program.week.description}</p>
         <Link
-          href={`/aulas/semana?n=${program.n}`}
+          href={`/aulas/semana?c=${program.cycle}&n=${program.n}`}
           className="mt-5 flex items-center justify-between border-t border-line pt-4 text-[14px] text-paper"
         >
           Ver o conteúdo da semana

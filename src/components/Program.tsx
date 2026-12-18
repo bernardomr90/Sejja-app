@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSession } from "./AuthProvider";
-import { LockIcon, releaseLabel } from "./ProgramWeekDetail";
+import { LockIcon, releaseLabel, weekHref } from "./ProgramWeekDetail";
 import { Loading } from "./States";
 import { programNote } from "@/data/program";
 import { isStaff, type LessonEntry } from "@/data/types";
 import { formatShortDate, nowInRio, parseIso, useToday } from "@/lib/dates";
 import { hasContent, useLessonEntries, useProgramContent } from "@/lib/data";
 import { lessonHref } from "@/lib/positions";
-import { cycleWeeks, isReleased, programWeekOf } from "@/lib/program";
+import { contentKey, cycleStatus, cycleWeeks, isReleased, programWeekOf } from "@/lib/program";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const year = (iso: string) => parseIso(iso).getUTCFullYear();
@@ -52,7 +52,9 @@ export function Program() {
           ← Anterior
         </button>
         <div className="text-center">
-          <p className="text-[13px] font-medium">{offset === 0 ? "Ciclo atual" : offset < 0 ? "Ciclo anterior" : "Próximo ciclo"}</p>
+          <p className="text-[13px] font-medium">
+            Ciclo {cycle} · {cycleStatus(cycle, today)}
+          </p>
           <p className="text-[12px] text-muted">
             {longDate(weeks[0].start)} a {longDate(weeks[15].end)}
           </p>
@@ -77,9 +79,9 @@ export function Program() {
                 const isCurrent = w.start === current.start;
                 const past = w.end < today && !isCurrent;
                 const lessons = byWeek.get(w.start) ?? [];
-                const open = isReleased(w.n, now);
-                const ready = hasContent(program.data?.[w.n]);
-                const href = `/aulas/semana?n=${w.n}`;
+                const open = isReleased(cycle, w.n, now);
+                const ready = hasContent(program.data?.[contentKey(cycle, w.n)]);
+                const href = weekHref(cycle, w.n);
                 return (
                   <li
                     key={w.start}
@@ -109,13 +111,13 @@ export function Program() {
                         <p className="mt-2 text-[12px] text-muted">
                           <span className={ready ? "text-accent" : ""}>{ready ? "Conteúdo pronto" : "Sem conteúdo"}</span>
                           {" · "}
-                          {open ? "Aberta para alunos" : `Libera em ${releaseLabel(w.n)}`}
+                          {open ? "Aberta para alunos" : `Libera em ${releaseLabel(cycle, w.n, today)}`}
                         </p>
                       ) : (
                         !open && (
                           <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted">
                             <LockIcon className="h-3.5 w-3.5" />
-                            Libera em {releaseLabel(w.n)}
+                            Libera em {releaseLabel(cycle, w.n, today)}
                           </p>
                         )
                       )}

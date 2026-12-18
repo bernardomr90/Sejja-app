@@ -19,7 +19,8 @@ import type {
 } from "@/data/types";
 import type { LessonDraft, ProgramWeekDraft, SurveyDashboard } from "./data";
 import { nowInRio } from "./dates";
-import { isReleased } from "./program";
+import { contentKey, isReleased } from "./program";
+import { programStartCycle } from "@/data/program";
 import { youTubeId } from "./youtube";
 
 const DB_KEY = "sejja.demo.db";
@@ -50,8 +51,14 @@ function migrate(old: DemoDb): DemoDb {
   const keep = new Set(mine.map((l) => l.id));
   for (const l of mine) for (const s of l.sessions) s.className = OLD_CLASSES[s.className] ?? s.className;
 
-  // Programa gravado no aparelho (versões a partir da 3) continua valendo.
-  const program = old.program ?? db.program;
+  // Programa gravado no aparelho continua valendo. Na versão 3 era só por semana: vira o
+  // ciclo em que ela foi gravada (o Ciclo 2), e os exemplos dos outros ciclos entram.
+  const program =
+    old.program && (old.version ?? 1) >= 4
+      ? old.program
+      : old.program
+        ? { ...db.program, ...Object.fromEntries(Object.entries(old.program).map(([n, w]) => [contentKey(programStartCycle, Number(n)), w])) }
+        : db.program;
   const used = new Set([...mine.flatMap((l) => l.positionIds), ...Object.values(program).flatMap((w) => w.positionIds)]);
   const seedIds = new Set(db.positions.map((p) => p.id));
   const extraPositions = (old.positions ?? []).filter((p) => used.has(p.id) && !seedIds.has(p.id));
@@ -198,12 +205,13 @@ export function demoLessons(): Lesson[] {
   }));
 }
 
-/** Semanas do programa que o usuário pode ver: professores todas; alunos só as já abertas. */
-function visibleWeeks(db: DemoDb, user: Session | null): number[] {
+/** Chaves "ciclo-semana" que o usuário pode ver: professores todas; alunos só as já abertas. */
+function visibleWeeks(db: DemoDb, user: Session | null): string[] {
   const now = nowInRio();
-  return Object.keys(db.program)
-    .map(Number)
-    .filter((n) => (user && staff(user)) || isReleased(n, now));
+  return Object.keys(db.program).filter((k) => {
+    const [c, n] = k.split("-").map(Number);
+    return (user && staff(user)) || isReleased(c, n, now);
+  });
 }
 
 export function demoPositions(): Position[] {
@@ -214,20 +222,21 @@ export function demoPositions(): Position[] {
   if (!user || !staff(user)) {
     const ok = new Set([
       ...db.lessons.flatMap((l) => l.positionIds),
-      ...visibleWeeks(db, user).flatMap((n) => db.program[n].positionIds),
+      ...visibleWeeks(db, user).flatMap((k) => db.program[k].positionIds),
     ]);
     list = list.filter((p) => ok.has(p.id));
   }
   return [...list].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
-export function demoProgram(): Record<number, ProgramContent> {
+export function demoProgram(): Record<string, ProgramContent> {
   const db = load();
   const byId = Object.fromEntries(db.positions.map((p) => [p.id, p]));
   return Object.fromEntries(
-    visibleWeeks(db, getDemoSession()).map((n) => {
-      const w = db.program[n];
-      return [n, { week: n, summary: w.summary, positions: w.positionIds.map((pid) => byId[pid]).filter(Boolean), videos: w.videos }];
+    visibleWeeks(db, getDemoSession()).map((k) => {
+      const w = db.program[k];
+      const [cycle, week] = k.split("-").map(Number);
+      return [k, { cycle, week, summary: w.summary, positions: w.positionIds.map((pid) => byId[pid]).filter(Boolean), videos: w.videos }];
     }),
   );
 }
@@ -241,7 +250,7 @@ export function demoSaveProgramWeek(draft: ProgramWeekDraft) {
       db.positions.push(created);
       return created.id;
     });
-    db.program[draft.week] = {
+    db.program[contentKey(draft.cycle, draft.week)] = {
       summary: draft.summary,
       positionIds: [...new Set(positionIds)],
       videos: draft.videos.map((v) => ({

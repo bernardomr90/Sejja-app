@@ -13,17 +13,22 @@ import { isStaff } from "@/data/types";
 import { formatShortDate, nowInRio, useToday } from "@/lib/dates";
 import { hasContent, useLessonEntries, useProgramContent } from "@/lib/data";
 import { lessonHref } from "@/lib/positions";
-import { CYCLE_WEEKS, cycleWeeks, isReleased, programWeekOf, releaseOf } from "@/lib/program";
+import { CYCLE_WEEKS, contentKey, cycleWeeks, isReleased, programWeekOf, releaseOf } from "@/lib/program";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Libera em 21/12, às 06:00. */
-export function releaseLabel(n: number) {
-  const r = releaseOf(n);
-  return `${formatShortDate(r.date)}, às ${r.time}`;
+/** Libera em 21/12, às 06:00 (com o ano, se não for o ano corrente). */
+export function releaseLabel(cycle: number, n: number, today?: string) {
+  const r = releaseOf(cycle, n);
+  const year = r.date.slice(0, 4);
+  const withYear = today && today.slice(0, 4) !== year ? `/${year}` : "";
+  return `${formatShortDate(r.date)}${withYear}, às ${r.time}`;
 }
 
-/** Uma semana do programa: o conteúdo gravado (aberto aos alunos a partir da liberação). */
+/** Link da página de uma semana de um ciclo. */
+export const weekHref = (cycle: number, n: number) => `/aulas/semana?c=${cycle}&n=${n}`;
+
+/** Uma semana de um ciclo do programa: o conteúdo gravado (aberto aos alunos a partir da liberação). */
 export function ProgramWeekDetail() {
   const params = useSearchParams();
   const n = Number(params.get("n"));
@@ -33,10 +38,13 @@ export function ProgramWeekDetail() {
   const { entries } = useLessonEntries();
   const [editing, setEditing] = useState(false);
 
-  const valid = Number.isInteger(n) && n >= 1 && n <= CYCLE_WEEKS;
   const current = today ? programWeekOf(today) : null;
-  // A semana n no ciclo atual, com as datas.
-  const dated = current && valid ? cycleWeeks(current.cycle)[n - 1] : null;
+  // Sem ?c=, o ciclo atual.
+  const cParam = params.get("c");
+  const cycle = cParam ? Number(cParam) : current?.cycle;
+  const valid = Number.isInteger(n) && n >= 1 && n <= CYCLE_WEEKS && (!cParam || (Number.isInteger(cycle) && cycle! >= 1));
+  // A semana n daquele ciclo, com as datas.
+  const dated = current && valid && cycle ? cycleWeeks(cycle)[n - 1] : null;
 
   // Aulas do diário dadas nesta semana do ciclo atual.
   const lessons = useMemo(() => {
@@ -63,21 +71,23 @@ export function ProgramWeekDetail() {
   if (program.error) return <ErrorBox error={program.error} retry={() => program.refetch()} />;
 
   const staff = isStaff(user);
-  const released = isReleased(n, nowInRio());
-  const content = program.data?.[n];
+  const c = dated.cycle;
+  const released = isReleased(c, n, nowInRio());
+  const content = program.data?.[contentKey(c, n)];
+  const previous = program.data?.[contentKey(c - 1, n)];
   const positionName = Object.fromEntries((content?.positions ?? []).map((p) => [p.id, p.name]));
   const isCurrent = dated.start === current!.start;
 
   return (
     <>
       <PageHeader
-        eyebrow={`Semana ${pad(n)} de 16 · ${dated.block}`}
+        eyebrow={`Ciclo ${c} · Semana ${pad(n)} de 16 · ${dated.block}`}
         title={dated.week.theme}
         subtitle={dated.week.description}
       />
 
       <p className="-mt-4 mb-8 text-[13px] text-muted">
-        {isCurrent ? "Esta semana" : "Neste ciclo"}: {formatShortDate(dated.start)} a {formatShortDate(dated.end)}
+        {isCurrent ? "Esta semana" : "Semana"}: {formatShortDate(dated.start)} a {formatShortDate(dated.end)}/{dated.end.slice(0, 4)}
       </p>
 
       {!released && !staff ? (
@@ -85,7 +95,7 @@ export function ProgramWeekDetail() {
           <LockIcon />
           <p className="mt-3 text-[15px] font-medium">Conteúdo fechado</p>
           <p className="mt-1.5 text-[14px] leading-relaxed text-stone">
-            Libera em {releaseLabel(n)}, depois da primeira aula da semana.
+            Libera em {releaseLabel(c, n, today)}, depois da primeira aula da semana.
           </p>
         </div>
       ) : (
@@ -93,7 +103,7 @@ export function ProgramWeekDetail() {
           {staff && (
             <div className="mb-8 rounded-2xl border border-line px-4 py-3 text-[13px] leading-relaxed">
               <p className="text-stone">
-                {released ? "Aberta para os alunos." : `Fechada para os alunos. Libera em ${releaseLabel(n)}.`}{" "}
+                {released ? "Aberta para os alunos." : `Fechada para os alunos. Libera em ${releaseLabel(c, n, today)}.`}{" "}
                 {hasContent(content) ? "Conteúdo pronto." : "Sem conteúdo gravado."}
               </p>
               {!editing && (
@@ -105,7 +115,14 @@ export function ProgramWeekDetail() {
           )}
 
           {editing ? (
-            <ProgramWeekForm week={dated.week} initial={content} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />
+            <ProgramWeekForm
+              cycle={c}
+              week={dated.week}
+              initial={content}
+              previous={hasContent(previous) ? previous : undefined}
+              onDone={() => setEditing(false)}
+              onCancel={() => setEditing(false)}
+            />
           ) : !hasContent(content) ? (
             !staff && <Empty>O conteúdo desta semana ainda não foi publicado.</Empty>
           ) : (
@@ -141,7 +158,7 @@ export function ProgramWeekDetail() {
 
       {lessons.length > 0 && (
         <>
-          <SectionTitle>Aulas do diário nesta semana</SectionTitle>
+          <SectionTitle>Aulas do diário nessa semana</SectionTitle>
           <ul className="divide-y divide-line border-y border-line">
             {lessons.map((e) => (
               <li key={e.lesson.id}>
