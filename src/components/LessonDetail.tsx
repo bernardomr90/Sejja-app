@@ -104,7 +104,7 @@ export function LessonDetail() {
       <NoteEditor key={lesson.id} lessonId={lesson.id} />
 
       <SectionTitle>Dúvidas</SectionTitle>
-      <LessonQuestions lesson={lesson} />
+      <LessonQuestions target={{ lessonId: lesson.id }} />
 
       <Link href="/aulas" className="mt-10 inline-block text-[14px] text-muted underline underline-offset-4">
         Todas as aulas

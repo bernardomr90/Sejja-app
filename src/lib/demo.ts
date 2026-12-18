@@ -15,6 +15,7 @@ import type {
   Position,
   ProgramLesson,
   Question,
+  QuestionTarget,
   Role,
   Session,
   StudentNote,
@@ -127,7 +128,12 @@ function migrate(old: OldDb): DemoDb {
     lessons: mine,
     notes,
     favorites,
-    questions: (old.questions ?? []).filter((q) => keep.has(q.lessonId)),
+    questions: (old.questions ?? []).filter(
+      (q) =>
+        (q.lessonId && keep.has(q.lessonId)) ||
+        (q.programLessonId && Object.values(program).some((l) => l.id === q.programLessonId)) ||
+        (q.bonusId && bonuses.some((b) => b.id === q.bonusId)),
+    ),
     feedback: (old.feedback ?? []).filter((f) => keep.has(f.lessonId)),
     surveyResponses: [...db.surveyResponses, ...(old.surveyResponses ?? []).filter((r) => !seedUsers.has(r.userId))],
     access: [...db.access, ...(old.access ?? []).filter((a) => !seedUsers.has(a.email))],
@@ -433,16 +439,32 @@ export function demoQuestions(): Question[] {
   const user = me();
   return load()
     .questions.filter((q) => staff(user) || q.userId === user.id || (q.isPublic && q.answer))
-    .map((q) => ({ ...q, studentName: staff(user) ? q.studentName : null }))
+    .map((q) => ({
+      ...q,
+      programLessonId: q.programLessonId ?? null,
+      bonusId: q.bonusId ?? null,
+      answerSeenAt: q.answerSeenAt ?? null,
+      studentName: staff(user) ? q.studentName : null,
+    }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export function demoSendQuestion(lessonId: string, text: string) {
+export function demoSendQuestion(target: QuestionTarget, text: string) {
   const user = me();
-  update((db) =>
+  update((db) => {
+    // Como o RLS: o aluno só pergunta em aula do programa aberta e em bônus liberado.
+    if (!staff(user)) {
+      const lesson = "programLessonId" in target ? Object.values(db.program).find((l) => l.id === target.programLessonId) : null;
+      const bonus = "bonusId" in target ? db.bonuses.find((b) => b.id === target.bonusId) : null;
+      if (("programLessonId" in target && (!lesson || !isOpen(lesson.releaseAt))) || ("bonusId" in target && (!bonus || !isOpen(bonus.releaseAt))))
+        throw new Error("Você não tem permissão para esta ação.");
+    }
     db.questions.push({
       id: id("q"),
-      lessonId,
+      lessonId: "lessonId" in target ? target.lessonId : null,
+      programLessonId: "programLessonId" in target ? target.programLessonId : null,
+      bonusId: "bonusId" in target ? target.bonusId : null,
+      answerSeenAt: null,
       userId: user.id,
       studentName: user.name,
       text,
@@ -450,8 +472,15 @@ export function demoSendQuestion(lessonId: string, text: string) {
       answer: null,
       answeredAt: null,
       isPublic: false,
-    }),
-  );
+    });
+  });
+}
+
+export function demoMarkAnswersSeen() {
+  const user = me();
+  update((db) => {
+    for (const q of db.questions) if (q.userId === user.id && q.answer && !q.answerSeenAt) q.answerSeenAt = nowIso();
+  });
 }
 
 export function demoAnswerQuestion(questionId: string, answer: string, isPublic: boolean) {
@@ -459,6 +488,8 @@ export function demoAnswerQuestion(questionId: string, answer: string, isPublic:
   update((db) => {
     const q = db.questions.find((x) => x.id === questionId);
     if (!q) return;
+    // Resposta nova ou editada: o aluno é avisado de novo.
+    if ((trimmed || null) !== q.answer) q.answerSeenAt = null;
     q.answer = trimmed || null;
     q.answeredAt = trimmed ? nowIso() : null;
     q.isPublic = trimmed ? isPublic : false;
@@ -714,5 +745,6 @@ export function demoDeleteBonus(bonusId: string) {
   if (!staff(me())) throw new Error("Você não tem permissão para esta ação.");
   update((db) => {
     db.bonuses = db.bonuses.filter((b) => b.id !== bonusId);
+    db.questions = db.questions.filter((q) => q.bonusId !== bonusId);
   });
 }

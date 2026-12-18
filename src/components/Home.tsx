@@ -6,6 +6,7 @@ import { Card } from "./Card";
 import { Greeting } from "./Greeting";
 import { LatestLesson } from "./LatestLesson";
 import { NewBonus } from "./NewBonus";
+import { QuestionsNotice } from "./QuestionsNotice";
 import { Wordmark } from "./Logo";
 import { MonthlySurvey } from "./MonthlySurvey";
 import { SectionTitle } from "./PageHeader";
@@ -42,6 +43,8 @@ export function Home() {
       </header>
 
       <LatestLesson today={today} />
+
+      <QuestionsNotice />
 
       <NewBonus />
 

@@ -10,7 +10,7 @@ export default function NotebookPage() {
       <PageHeader
         eyebrow="Caderno"
         title="Suas anotações."
-        subtitle="O que você escreveu em cada aula e as posições que salvou."
+        subtitle="Suas dúvidas com as respostas, o que você escreveu em cada aula e as posições que salvou."
       />
       <Notebook />
     </>
