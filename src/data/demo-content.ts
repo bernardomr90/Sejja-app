@@ -1,7 +1,8 @@
 // CONTEÚDO DE EXEMPLO — usado só no modo demonstração (sem Supabase configurado).
 // Nunca vai para o banco. Nomes de alunos e e-mails são fictícios.
 // Posições e textos são ilustrativos, não são o Método Raiz oficial. As aulas de exemplo
-// seguem o programa de 16 semanas (src/data/program.ts): uma aula por semana do ciclo atual.
+// seguem o programa de 16 semanas (src/data/program.ts): uma aula por semana do ciclo atual,
+// e as 16 semanas já vêm com conteúdo gravado (resumo e posições), liberado semana a semana.
 
 import type { ClarityLevel, IsoDate, Position, Role } from "./types";
 import { addDays } from "@/lib/dates";
@@ -20,11 +21,19 @@ export interface DemoLesson {
 }
 
 /** Versão do conteúdo de exemplo. Ao mudar, os aparelhos migram (src/lib/demo.ts). */
-export const DEMO_VERSION = 2;
+export const DEMO_VERSION = 3;
+
+export interface DemoProgramWeek {
+  summary: string;
+  positionIds: string[];
+  videos: { id: string; title: string; src: string; positionId?: string }[];
+}
 
 export interface DemoDb {
   version?: number;
   positions: Position[];
+  /** Conteúdo gravado de cada semana do programa, por número da semana (1 a 16). */
+  program: Record<string, DemoProgramWeek>;
   lessons: DemoLesson[];
   notes: Record<string, Record<string, { text: string; updatedAt: string }>>;
   favorites: Record<string, string[]>;
@@ -240,8 +249,14 @@ export function demoSeed(today: IsoDate, now = "23:59"): DemoDb {
     createdAt: at(1),
   });
 
+  // Conteúdo gravado das 16 semanas (sem vídeos: não inventamos links).
+  const program: Record<string, DemoProgramWeek> = Object.fromEntries(
+    Object.entries(weekContent).map(([n, c]) => [n, { summary: c.summary, positionIds: c.positions.map((p) => p.id), videos: [] }]),
+  );
+
   return {
     version: DEMO_VERSION,
+    program,
     positions,
     lessons,
     notes: {},

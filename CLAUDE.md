@@ -62,6 +62,15 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   só veem agregados pelas views; o nome do aluno só aparece se ele autorizar contato.
   Comparação entre professores: só admin.
 - **Aviso aos alunos:** pelo WhatsApp da turma (botão com mensagem pronta), não por push.
+- **Programa gravado com antecedência:** cada uma das 16 semanas tem conteúdo próprio
+  (explicação, posições e vídeos), gravado uma vez e válido para todos os ciclos
+  (tabelas `program_weeks`, `program_week_positions`, `program_week_videos`; RPC
+  `save_program_week`). A semana n abre para os alunos na primeira vez que acontece:
+  segunda-feira da semana n a partir de 2/11/2026, às 06:00 do Rio, e depois fica aberta
+  para sempre. A regra está em `program_week_open` (schema.sql) e em `releaseOf` /
+  `isReleased` (`src/lib/program.ts`); as duas precisam bater. O RLS esconde do aluno as
+  semanas fechadas e as posições que só aparecem nelas. O Diário por data continua, para
+  registrar o que mudou em cada aula.
 - **Vídeos:** o professor sobe o vídeo no YouTube da SEJJA como "não listado" e cola o
   link; o app só guarda o link e incorpora o player (`src/lib/youtube.ts`). Custo zero.
 - "Hoje" é sempre a data do Rio (`America/Sao_Paulo`), calculada no aparelho.
@@ -86,6 +95,7 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
 - `src/app/`: rotas `/entrar` (login), `/conta` (minha conta), `/` (Início), `/aulas` (diário e, em
   `?ver=programa`, o programa de 16 semanas do Método Raiz: `src/data/program.ts`, semana 01 de
   referência em 2/11/2026, sem pausa em recesso), `/aulas/ver?id=` (aula),
+  `/aulas/semana?n=` (conteúdo gravado da semana do programa, com cadeado até liberar),
   `/tecnicas` (biblioteca do Método Raiz), `/caderno` (anotações e favoritos),
   `/manual` (Manual do aluno: Código SEJJA, conduta, ética, regras do tatame e graduação;
   aba só para alunos; textos em `src/data/manual.ts`, preenchidos quando os sócios enviarem;

@@ -1,4 +1,4 @@
-import { programBlocks, programStart } from "@/data/program";
+import { programBlocks, programReleaseTime, programStart } from "@/data/program";
 import type { IsoDate, ProgramWeek } from "@/data/types";
 import { addDays, parseIso, weekStart } from "./dates";
 
@@ -36,4 +36,18 @@ export function programWeekOf(date: IsoDate): DatedWeek {
 /** As 16 semanas de um ciclo, com as datas. */
 export function cycleWeeks(cycle: number): DatedWeek[] {
   return Array.from({ length: CYCLE_WEEKS }, (_, i) => dated(cycle * CYCLE_WEEKS + i));
+}
+
+/**
+ * Quando a semana n abre para os alunos: na primeira vez que acontece (ciclo 0), segunda-feira
+ * às programReleaseTime, horário do Rio. Depois de aberta, fica aberta.
+ * Precisa bater com program_week_open em supabase/schema.sql.
+ */
+export function releaseOf(n: number): { date: IsoDate; time: string } {
+  return { date: addDays(programStart, (n - 1) * 7), time: programReleaseTime };
+}
+
+export function isReleased(n: number, now: { date: IsoDate; time: string }): boolean {
+  const r = releaseOf(n);
+  return now.date > r.date || (now.date === r.date && now.time >= r.time);
 }

@@ -7,6 +7,12 @@ import type { ProgramBlock } from "./types";
  */
 export const programStart = "2026-11-02";
 
+/**
+ * Hora em que o conteúdo de cada semana abre para os alunos: depois da primeira turma da
+ * segunda-feira (06:00). Mesma regra da função program_week_open em supabase/schema.sql.
+ */
+export const programReleaseTime = "06:00";
+
 export const programBlocks: ProgramBlock[] = [
   {
     title: "Bloco 1 · Fundamento",

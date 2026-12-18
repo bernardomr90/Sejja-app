@@ -231,6 +231,14 @@ export interface ProgramWeek {
   highlight?: boolean;
 }
 
+/** Conteúdo gravado de uma semana do programa (vale para todos os ciclos). */
+export interface ProgramContent {
+  week: number;
+  summary: string;
+  positions: Position[];
+  videos: LessonVideo[];
+}
+
 export interface ProgramBlock {
   title: string;
   weeks: ProgramWeek[];

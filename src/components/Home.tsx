@@ -43,8 +43,15 @@ export function Home() {
         <p className="eyebrow">{program.block}</p>
         <p className="mt-3 text-[26px] font-semibold leading-[1.1] tracking-[-0.02em]">{program.week.theme}</p>
         <p className="mt-2 text-[15px] leading-relaxed text-stone">{program.week.description}</p>
-        <Link href="/aulas?ver=programa" className="mt-5 flex items-center justify-between border-t border-line pt-4 text-[14px] text-paper">
-          Ver o programa
+        <Link
+          href={`/aulas/semana?n=${program.n}`}
+          className="mt-5 flex items-center justify-between border-t border-line pt-4 text-[14px] text-paper"
+        >
+          Ver o conteúdo da semana
+          <span aria-hidden>→</span>
+        </Link>
+        <Link href="/aulas?ver=programa" className="mt-3 flex items-center justify-between text-[14px] text-muted">
+          Programa completo
           <span aria-hidden>→</span>
         </Link>
       </Card>
