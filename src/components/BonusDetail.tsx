@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useSession } from "./AuthProvider";
 import { BonusForm } from "./BonusForm";
 import { BonusLock, bonusWhen } from "./Bonuses";
+import { LessonQuestions } from "./LessonQuestions";
 import { PageHeader, SectionTitle } from "./PageHeader";
 import { PositionDetail } from "./PositionDetail";
 import { ErrorBox, Loading } from "./States";
@@ -101,6 +102,12 @@ export function BonusDetail() {
                   <PositionDetail key={p.id} position={p} index={bonus.positions.length > 1 ? i : undefined} />
                 ))}
               </div>
+            </>
+          )}
+          {(isBonusOpen(bonus) || staff) && (
+            <>
+              <SectionTitle>Dúvidas</SectionTitle>
+              <LessonQuestions target={{ bonusId: bonus.id }} />
             </>
           )}
         </>

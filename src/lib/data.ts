@@ -23,6 +23,7 @@ import type {
   Fundamental,
   PositionClarity,
   Question,
+  QuestionTarget,
   Role,
   Session,
   StudentNote,
@@ -609,7 +610,10 @@ export async function toggleFavorite(positionId: string) {
 
 type QuestionRow = {
   id: string;
-  lesson_id: string;
+  lesson_id: string | null;
+  program_lesson_id: string | null;
+  bonus_id: string | null;
+  answer_seen_at: string | null;
   user_id: string;
   text: string;
   created_at: string;
@@ -623,12 +627,16 @@ async function fetchQuestions(): Promise<Question[]> {
   if (isDemo) return local(demo.demoQuestions);
   const { data, error } = await sb()
     .from("questions")
-    .select("id, lesson_id, user_id, text, created_at, answer, answered_at, is_public, author:profiles!questions_user_id_fkey (name)")
+    .select(
+      "id, lesson_id, program_lesson_id, bonus_id, user_id, text, created_at, answer, answered_at, is_public, answer_seen_at, author:profiles!questions_user_id_fkey (name)",
+    )
     .order("created_at", { ascending: false });
   if (error) fail(error, "Não foi possível carregar as dúvidas.");
   return (data as unknown as QuestionRow[]).map((q) => ({
     id: q.id,
     lessonId: q.lesson_id,
+    programLessonId: q.program_lesson_id,
+    bonusId: q.bonus_id,
     userId: q.user_id,
     studentName: q.author?.name ?? null,
     text: q.text,
@@ -636,6 +644,7 @@ async function fetchQuestions(): Promise<Question[]> {
     answer: q.answer,
     answeredAt: q.answered_at,
     isPublic: q.is_public,
+    answerSeenAt: q.answer_seen_at,
   }));
 }
 
@@ -644,14 +653,32 @@ export function useQuestions() {
   return useQuery({ queryKey: ["questions"], queryFn: fetchQuestions });
 }
 
-export async function sendQuestion(lessonId: string, text: string) {
+/** A dúvida pertence a esta aula, aula do programa ou bônus? */
+export const questionIn = (q: Question, target: QuestionTarget) =>
+  "lessonId" in target
+    ? q.lessonId === target.lessonId
+    : "programLessonId" in target
+      ? q.programLessonId === target.programLessonId
+      : q.bonusId === target.bonusId;
+
+/** Respostas das dúvidas do próprio aluno que ele ainda não viu. */
+export const unseenAnswers = (list: Question[], userId: string | undefined) =>
+  list.filter((q) => q.userId === userId && q.answer && !q.answerSeenAt);
+
+export async function sendQuestion(target: QuestionTarget, text: string) {
   if (isDemo) {
-    await local(() => demo.demoSendQuestion(lessonId, text));
+    await local(() => demo.demoSendQuestion(target, text));
     await queryClient.invalidateQueries({ queryKey: ["questions"] });
     return;
   }
   const userId = await currentUserId();
-  const { error } = await sb().from("questions").insert({ lesson_id: lessonId, user_id: userId, text });
+  const source =
+    "lessonId" in target
+      ? { lesson_id: target.lessonId }
+      : "programLessonId" in target
+        ? { program_lesson_id: target.programLessonId }
+        : { bonus_id: target.bonusId };
+  const { error } = await sb().from("questions").insert({ ...source, user_id: userId, text });
   if (error) fail(error, "Não foi possível enviar a dúvida.");
   await queryClient.invalidateQueries({ queryKey: ["questions"] });
 }
@@ -674,6 +701,17 @@ export async function answerQuestion(id: string, answer: string, isPublic: boole
     })
     .eq("id", id);
   if (error) fail(error, "Não foi possível salvar a resposta.");
+  await queryClient.invalidateQueries({ queryKey: ["questions"] });
+}
+
+/** O aluno viu as respostas das suas dúvidas: some o aviso do Início. */
+export async function markAnswersSeen() {
+  if (isDemo) {
+    await local(demo.demoMarkAnswersSeen);
+  } else {
+    const { error } = await sb().rpc("mark_answers_seen");
+    if (error) return; // só o aviso deixa de sumir; não interrompe a tela
+  }
   await queryClient.invalidateQueries({ queryKey: ["questions"] });
 }
 

@@ -68,6 +68,13 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   só veem agregados pelas views; o nome do aluno só aparece se ele autorizar contato.
   Comparação entre professores: só admin.
 - **Aviso aos alunos:** pelo WhatsApp da turma (botão com mensagem pronta), não por push.
+- **Dúvidas ao professor:** o aluno pergunta na página da aula do Diário, de cada aula aberta do
+  programa e de cada bônus liberado (tabela `questions`, com uma origem só: `lesson_id`,
+  `program_lesson_id` ou `bonus_id`). Só o professor vê a dúvida; a resposta pode virar pública,
+  sem o nome do aluno. **Avisos só dentro do app, sem push:** no Início, o aluno vê "Sua dúvida
+  foi respondida" até abrir o Caderno (seção Minhas dúvidas) ou a página da aula
+  (`answer_seen_at`, RPC `mark_answers_seen`; resposta editada avisa de novo), e o professor vê
+  "N dúvidas sem resposta", com link para Professor > Dúvidas.
 - **Programa gravado com antecedência, por ciclo:** cada ciclo de 16 semanas tem **3 aulas por
   semana**, gravadas antes pelo professor (título, explicação, posições e vídeos), inclusive para
   ciclos futuros ("Copiar do Ciclo N−1" reaproveita a mesma aula do ciclo anterior):
@@ -116,7 +123,7 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   referência em 2/11/2026, sem pausa em recesso), `/aulas/ver?id=` (aula),
   `/aulas/semana?c=&n=` (as 3 aulas gravadas de uma semana de um ciclo, cada uma com cadeado até
   liberar; sem `c`, o ciclo atual), `/aulas?ver=bonus` e `/aulas/bonus?id=` (posições bônus),
-  `/tecnicas` (biblioteca do Método Raiz: Fundamentos | Do ciclo), `/caderno` (anotações e favoritos),
+  `/tecnicas` (biblioteca do Método Raiz: Fundamentos | Do ciclo), `/caderno` (minhas dúvidas, anotações e favoritos),
   `/manual` (Manual do aluno: Código SEJJA, conduta, ética, regras do tatame e graduação;
   aba só para alunos; textos em `src/data/manual.ts`, preenchidos quando os sócios enviarem;
   faixas e graus da IBJJF em `src/data/graduation.ts`, desenhadas em `Belt.tsx`; só referência,

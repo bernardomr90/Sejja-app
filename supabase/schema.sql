@@ -351,6 +351,41 @@ create table if not exists public.questions (
   is_public   boolean not null default false
 );
 
+-- Dúvida em aula do Diário, em aula do programa ou em bônus (uma origem só).
+alter table public.questions alter column lesson_id drop not null;
+alter table public.questions add column if not exists program_lesson_id uuid references public.program_lessons (id) on delete cascade;
+alter table public.questions add column if not exists bonus_id uuid references public.bonuses (id) on delete cascade;
+-- Quando o aluno viu a resposta (aviso "Sua dúvida foi respondida" no Início).
+alter table public.questions add column if not exists answer_seen_at timestamptz;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'questions_one_source') then
+    alter table public.questions add constraint questions_one_source
+      check (num_nonnulls(lesson_id, program_lesson_id, bonus_id) = 1);
+  end if;
+end $$;
+
+-- Resposta nova ou editada: o aluno é avisado de novo.
+create or replace function public.questions_reset_seen() returns trigger
+language plpgsql as $$
+begin
+  if new.answer is distinct from old.answer then
+    new.answer_seen_at := null;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists questions_reset_seen on public.questions;
+create trigger questions_reset_seen before update of answer on public.questions
+  for each row execute function public.questions_reset_seen();
+
+-- O aluno marca como vistas as respostas das suas dúvidas (ele não pode editar a tabela).
+create or replace function public.mark_answers_seen() returns void
+language sql security definer set search_path = public as $$
+  update public.questions set answer_seen_at = now()
+   where user_id = auth.uid() and answer is not null and answer_seen_at is null;
+$$;
+
 -- -----------------------------------------------------------------------------
 -- Pesquisa de satisfação
 -- -----------------------------------------------------------------------------
@@ -764,7 +799,10 @@ create policy own on public.favorites for all to authenticated
 create policy read on public.questions for select to authenticated
   using (public.is_member() and (user_id = auth.uid() or (is_public and answer is not null) or public.is_staff()));
 create policy create_own on public.questions for insert to authenticated
-  with check (user_id = auth.uid() and public.is_member() and answer is null and answered_by is null and not is_public);
+  with check (user_id = auth.uid() and public.is_member() and answer is null and answered_by is null and not is_public
+              and answer_seen_at is null
+              and (program_lesson_id is null or public.program_lesson_open(program_lesson_id))
+              and (bonus_id is null or public.bonus_open(bonus_id)));
 create policy staff_answer on public.questions for update to authenticated
   using (public.is_staff()) with check (public.is_staff());
 create policy delete_own_or_staff on public.questions for delete to authenticated
@@ -784,7 +822,7 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant execute on function public.me(), public.access_list(), public.current_survey(), public.save_lesson(jsonb),
   public.save_program_lesson(jsonb), public.program_lesson_open(uuid), public.save_fundamental(jsonb),
-  public.save_bonus(jsonb), public.bonus_open(uuid),
+  public.save_bonus(jsonb), public.bonus_open(uuid), public.mark_answers_seen(),
   public.app_role(), public.is_member(), public.is_staff(), public.is_admin() to authenticated;
 -- Os gatilhos de auth.users rodam como o serviço de autenticação.
 grant execute on function public.check_allowed_email(), public.create_profile(), public.sync_profile_name()

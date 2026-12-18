@@ -54,7 +54,7 @@ export function LessonFeedback({ lesson }: { lesson: Lesson }) {
     setError(null);
     try {
       await saveFeedback({ lessonId: lesson.id, level: chosen, positionIds, comment: comment.trim() || null });
-      if (chosen !== "bem" && asQuestion && comment.trim()) await sendQuestion(lesson.id, comment.trim());
+      if (chosen !== "bem" && asQuestion && comment.trim()) await sendQuestion({ lessonId: lesson.id }, comment.trim());
       setEditing(false);
       setAsQuestion(false);
     } catch (err) {

@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useSession } from "./AuthProvider";
 import { PageHeader, SectionTitle } from "./PageHeader";
 import { PositionDetail } from "./PositionDetail";
+import { LessonQuestions } from "./LessonQuestions";
 import { ProgramWeekForm } from "./ProgramWeekForm";
 import { ErrorBox, Loading } from "./States";
 import { VideoBlock } from "./VideoBlock";
@@ -171,6 +172,12 @@ export function ProgramWeekDetail() {
                       {lesson!.positions.map((p, i) => (
                         <PositionDetail key={p.id} position={p} index={i} />
                       ))}
+                    </div>
+                  )}
+                  {(open || staff) && (
+                    <div className="mt-6 border-t border-line pt-5">
+                      <p className="eyebrow mb-3">Dúvidas</p>
+                      <LessonQuestions target={{ programLessonId: lesson!.id }} />
                     </div>
                   )}
                 </div>

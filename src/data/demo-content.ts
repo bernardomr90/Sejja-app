@@ -53,7 +53,11 @@ export interface DemoDb {
   favorites: Record<string, string[]>;
   questions: {
     id: string;
-    lessonId: string;
+    /** Uma origem só (dúvidas antigas têm só lessonId). */
+    lessonId: string | null;
+    programLessonId?: string | null;
+    bonusId?: string | null;
+    answerSeenAt?: string | null;
     userId: string;
     studentName: string;
     text: string;

@@ -101,9 +101,15 @@ export interface StudentNote {
 }
 
 /** Dúvida enviada ao professor a partir de uma aula. */
+/** Onde a dúvida foi feita: aula do Diário, aula do programa ou bônus. */
+export type QuestionTarget = { lessonId: string } | { programLessonId: string } | { bonusId: string };
+
 export interface Question {
   id: string;
-  lessonId: string;
+  /** Uma origem só: aula do Diário, aula do programa ou bônus. */
+  lessonId: string | null;
+  programLessonId: string | null;
+  bonusId: string | null;
   userId: string;
   /** Só aparece para professores. */
   studentName: string | null;
@@ -113,6 +119,8 @@ export interface Question {
   answeredAt: string | null;
   /** Resposta visível para todos os alunos na página da aula. */
   isPublic: boolean;
+  /** Quando o aluno viu a resposta (null = aviso no Início). */
+  answerSeenAt: string | null;
 }
 
 export type Role = "aluno" | "professor" | "admin";

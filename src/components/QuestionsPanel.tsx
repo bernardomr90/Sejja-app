@@ -5,13 +5,15 @@ import { useState } from "react";
 import { Empty, ErrorBox, FormError, Loading } from "./States";
 import type { Question } from "@/data/types";
 import { formatShortDate } from "@/lib/dates";
-import { answerQuestion, deleteQuestion, useLessons, useQuestions } from "@/lib/data";
-import { lessonHref } from "@/lib/positions";
+import { answerQuestion, deleteQuestion, useBonuses, useLessons, useProgramLessons, useQuestions } from "@/lib/data";
+import { questionSource } from "@/lib/questions";
 
 /** Professor: dúvidas dos alunos, sem resposta primeiro. */
 export function QuestionsPanel() {
   const questions = useQuestions();
   const lessons = useLessons();
+  const program = useProgramLessons();
+  const bonuses = useBonuses();
 
   if (questions.isPending) return <Loading />;
   if (questions.error) return <ErrorBox error={questions.error} retry={() => questions.refetch()} />;
@@ -19,7 +21,7 @@ export function QuestionsPanel() {
   const all = questions.data ?? [];
   if (all.length === 0) return <Empty>Nenhuma dúvida enviada ainda. Os alunos perguntam pela página de cada aula.</Empty>;
 
-  const theme = Object.fromEntries((lessons.data ?? []).map((l) => [l.id, l.theme]));
+  const source = (q: Question) => questionSource(q, lessons.data ?? [], program.data ?? {}, bonuses.data ?? []) ?? undefined;
   const open = all.filter((q) => !q.answer);
   const answered = all.filter((q) => q.answer);
 
@@ -31,7 +33,7 @@ export function QuestionsPanel() {
       ) : (
         <ul className="space-y-3">
           {open.map((q) => (
-            <QuestionItem key={q.id} q={q} theme={theme[q.lessonId]} />
+            <QuestionItem key={q.id} q={q} source={source(q)} />
           ))}
         </ul>
       )}
@@ -40,7 +42,7 @@ export function QuestionsPanel() {
           <h2 className="eyebrow mb-3 mt-10">Respondidas · {answered.length}</h2>
           <ul className="space-y-3">
             {answered.map((q) => (
-              <QuestionItem key={q.id} q={q} theme={theme[q.lessonId]} />
+              <QuestionItem key={q.id} q={q} source={source(q)} />
             ))}
           </ul>
         </>
@@ -49,7 +51,7 @@ export function QuestionsPanel() {
   );
 }
 
-function QuestionItem({ q, theme }: { q: Question; theme?: string }) {
+function QuestionItem({ q, source }: { q: Question; source?: { kind: string; label: string; href: string } }) {
   const [editing, setEditing] = useState(!q.answer);
   const [answer, setAnswer] = useState(q.answer ?? "");
   const [isPublic, setIsPublic] = useState(q.isPublic);
@@ -73,11 +75,12 @@ function QuestionItem({ q, theme }: { q: Question; theme?: string }) {
     <li className="rounded-2xl border border-line bg-surface p-5">
       <p className="text-[12px] text-muted">
         {q.studentName ?? "Aluno"} · {formatShortDate(q.createdAt.slice(0, 10))}
-        {theme && (
+        {source && (
           <>
             {" · "}
-            <Link href={lessonHref(q.lessonId)} className="underline underline-offset-4">
-              {theme}
+            {source.kind}:{" "}
+            <Link href={source.href} className="underline underline-offset-4">
+              {source.label}
             </Link>
           </>
         )}

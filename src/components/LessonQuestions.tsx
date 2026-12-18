@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "./AuthProvider";
 import { FormError } from "./States";
-import { isStaff, type Lesson } from "@/data/types";
-import { sendQuestion, useQuestions } from "@/lib/data";
+import { isStaff, type QuestionTarget } from "@/data/types";
+import { markAnswersSeen, questionIn, sendQuestion, unseenAnswers, useQuestions } from "@/lib/data";
 
-/** Dúvidas da aula: as do aluno (com a resposta) e as respostas que o professor tornou públicas. */
-export function LessonQuestions({ lesson }: { lesson: Lesson }) {
+/**
+ * Dúvidas de uma aula do Diário, de uma aula do programa ou de um bônus: as do aluno (com
+ * a resposta) e as respostas que o professor tornou públicas.
+ */
+export function LessonQuestions({ target }: { target: QuestionTarget }) {
   const user = useSession();
   const questions = useQuestions();
   const [text, setText] = useState("");
@@ -17,7 +20,12 @@ export function LessonQuestions({ lesson }: { lesson: Lesson }) {
   const [sent, setSent] = useState(false);
 
   const staff = isStaff(user);
-  const list = (questions.data ?? []).filter((q) => q.lessonId === lesson.id);
+  const list = (questions.data ?? []).filter((q) => questionIn(q, target));
+  // O aluno viu aqui uma resposta nova: some o aviso do Início.
+  const unseenHere = !staff && unseenAnswers(list, user?.id).length > 0;
+  useEffect(() => {
+    if (unseenHere) markAnswersSeen();
+  }, [unseenHere]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,7 +33,7 @@ export function LessonQuestions({ lesson }: { lesson: Lesson }) {
     setBusy(true);
     setError(null);
     try {
-      await sendQuestion(lesson.id, text.trim());
+      await sendQuestion(target, text.trim());
       setText("");
       setSent(true);
     } catch (err) {
