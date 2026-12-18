@@ -240,6 +240,17 @@ export interface ProgramContent {
   videos: LessonVideo[];
 }
 
+/** Posição bônus: conteúdo extra, liberado em releaseAt e salvo para sempre. */
+export interface Bonus {
+  id: string;
+  title: string;
+  summary: string;
+  /** ISO com fuso (ex.: 2027-01-15T18:00:00-03:00). */
+  releaseAt: string;
+  positions: Position[];
+  videos: LessonVideo[];
+}
+
 export interface ProgramBlock {
   title: string;
   weeks: ProgramWeek[];

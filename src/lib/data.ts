@@ -8,6 +8,7 @@ import { QueryClient, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type {
   AccessEntry,
+  Bonus,
   ClarityLevel,
   CoachClarity,
   FeedbackComment,
@@ -339,6 +340,111 @@ export async function saveProgramWeek(draft: ProgramWeekDraft) {
     queryClient.invalidateQueries({ queryKey: ["program"] }),
     queryClient.invalidateQueries({ queryKey: ["positions"] }),
   ]);
+}
+
+// ---------------------------------------------------------------------------
+// Posição bônus
+// ---------------------------------------------------------------------------
+
+type BonusRow = {
+  id: string;
+  title: string;
+  summary: string;
+  release_at: string;
+  bonus_positions: { ord: number; positions: PositionRow | null }[];
+  bonus_videos: { id: string; title: string; url: string; position_id: string | null; ord: number }[];
+};
+
+/** Bônus visíveis, do mais novo ao mais antigo. O aluno recebe só os já liberados (RLS). */
+async function fetchBonuses(): Promise<Bonus[]> {
+  if (isDemo) return local(demo.demoBonuses);
+  const { data, error } = await sb()
+    .from("bonuses")
+    .select(`id, title, summary, release_at,
+      bonus_positions (ord, positions (id, name, category, steps, common_mistakes)),
+      bonus_videos (id, title, url, position_id, ord)`)
+    .order("release_at", { ascending: false });
+  if (error) fail(error, "Não foi possível carregar os bônus.");
+  return (data as unknown as BonusRow[]).map((r) => ({
+    id: r.id,
+    title: r.title,
+    summary: r.summary,
+    releaseAt: r.release_at,
+    positions: r.bonus_positions
+      .filter((x) => x.positions)
+      .sort((a, b) => a.ord - b.ord)
+      .map((x) => toPosition(x.positions!)),
+    videos: r.bonus_videos
+      .sort((a, b) => a.ord - b.ord)
+      .map((v) => ({ id: v.id, title: v.title, src: v.url, positionId: v.position_id ?? undefined })),
+  }));
+}
+
+export function useBonuses() {
+  return useQuery({ queryKey: ["bonuses"], queryFn: fetchBonuses });
+}
+
+/** Já liberado? */
+export const isBonusOpen = (b: Pick<Bonus, "releaseAt">, now = Date.now()) => now >= Date.parse(b.releaseAt);
+
+/** Liberado nos últimos 7 dias: aparece como "Novo". */
+export const isBonusNew = (b: Pick<Bonus, "releaseAt">, now = Date.now()) =>
+  isBonusOpen(b, now) && now - Date.parse(b.releaseAt) < 7 * 24 * 60 * 60 * 1000;
+
+/** Data e hora do Rio no formato gravado (o Rio não tem horário de verão). */
+export const rioDateTime = (date: string, time: string) => `${date}T${time}:00-03:00`;
+
+export interface BonusDraft {
+  id?: string;
+  title: string;
+  summary: string;
+  /** Vazio = liberar agora (novo) ou manter a data (edição). */
+  releaseAt?: string;
+  positions: LessonDraft["positions"];
+  videos: LessonDraft["videos"];
+}
+
+export async function saveBonus(draft: BonusDraft): Promise<string> {
+  let id: string;
+  if (isDemo) {
+    id = await local(() => demo.demoSaveBonus(draft));
+  } else {
+    const p = {
+      id: draft.id,
+      title: draft.title,
+      summary: draft.summary,
+      // Sem data: novo bônus libera agora; na edição, mantém a data que já tinha.
+      release_at: draft.releaseAt ?? (draft.id ? null : new Date().toISOString()),
+      positions: draft.positions.map((pos) =>
+        "id" in pos
+          ? { id: pos.id }
+          : { name: pos.name, category: pos.category, steps: pos.steps, common_mistakes: pos.commonMistakes },
+      ),
+      videos: draft.videos.map((v) => ({
+        title: v.title,
+        url: `https://youtu.be/${youTubeId(v.url)}`,
+        position_index: v.positionIndex ?? null,
+      })),
+    };
+    const { data, error } = await sb().rpc("save_bonus", { p });
+    if (error) fail(error, "Não foi possível salvar o bônus. Tente de novo.");
+    id = data as string;
+  }
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["bonuses"] }),
+    queryClient.invalidateQueries({ queryKey: ["positions"] }),
+  ]);
+  return id;
+}
+
+export async function deleteBonus(id: string) {
+  if (isDemo) {
+    await local(() => demo.demoDeleteBonus(id));
+  } else {
+    const { error } = await sb().from("bonuses").delete().eq("id", id);
+    if (error) fail(error, "Não foi possível excluir o bônus.");
+  }
+  await queryClient.invalidateQueries({ queryKey: ["bonuses"] });
 }
 
 // ---------------------------------------------------------------------------

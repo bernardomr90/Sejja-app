@@ -7,6 +7,7 @@
 import { DEMO_VERSION, demoSeed, type DemoDb } from "@/data/demo-content";
 import type {
   AccessEntry,
+  Bonus,
   Lesson,
   LessonFeedback,
   MonthlySurvey,
@@ -17,7 +18,7 @@ import type {
   Session,
   StudentNote,
 } from "@/data/types";
-import type { LessonDraft, ProgramWeekDraft, SurveyDashboard } from "./data";
+import type { BonusDraft, LessonDraft, ProgramWeekDraft, SurveyDashboard } from "./data";
 import { nowInRio } from "./dates";
 import { contentKey, isReleased } from "./program";
 import { programStartCycle } from "@/data/program";
@@ -59,7 +60,13 @@ function migrate(old: DemoDb): DemoDb {
       : old.program
         ? { ...db.program, ...Object.fromEntries(Object.entries(old.program).map(([n, w]) => [contentKey(programStartCycle, Number(n)), w])) }
         : db.program;
-  const used = new Set([...mine.flatMap((l) => l.positionIds), ...Object.values(program).flatMap((w) => w.positionIds)]);
+  // Bônus gravados no aparelho (a partir da versão 5) continuam; antes disso, os exemplos.
+  const bonuses = old.bonuses ?? db.bonuses;
+  const used = new Set([
+    ...mine.flatMap((l) => l.positionIds),
+    ...Object.values(program).flatMap((w) => w.positionIds),
+    ...bonuses.flatMap((b) => b.positionIds),
+  ]);
   const seedIds = new Set(db.positions.map((p) => p.id));
   const extraPositions = (old.positions ?? []).filter((p) => used.has(p.id) && !seedIds.has(p.id));
 
@@ -80,6 +87,7 @@ function migrate(old: DemoDb): DemoDb {
     ...db,
     positions: [...db.positions, ...extraPositions],
     program,
+    bonuses,
     lessons: [...db.lessons, ...mine],
     notes,
     favorites,
@@ -223,6 +231,7 @@ export function demoPositions(): Position[] {
     const ok = new Set([
       ...db.lessons.flatMap((l) => l.positionIds),
       ...visibleWeeks(db, user).flatMap((k) => db.program[k].positionIds),
+      ...db.bonuses.filter((b) => Date.now() >= Date.parse(b.releaseAt)).flatMap((b) => b.positionIds),
     ]);
     list = list.filter((p) => ok.has(p.id));
   }
@@ -567,5 +576,62 @@ export function demoSetAccessRole(email: string, role: Role) {
 export function demoRemoveAccess(email: string) {
   update((db) => {
     db.access = db.access.filter((a) => a.email !== email);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Posição bônus
+// ---------------------------------------------------------------------------
+
+export function demoBonuses(): Bonus[] {
+  const db = load();
+  const user = getDemoSession();
+  const byId = Object.fromEntries(db.positions.map((p) => [p.id, p]));
+  return db.bonuses
+    .filter((b) => (user && staff(user)) || Date.now() >= Date.parse(b.releaseAt))
+    .sort((a, b) => Date.parse(b.releaseAt) - Date.parse(a.releaseAt))
+    .map((b) => ({
+      id: b.id,
+      title: b.title,
+      summary: b.summary,
+      releaseAt: b.releaseAt,
+      positions: b.positionIds.map((pid) => byId[pid]).filter(Boolean),
+      videos: b.videos,
+    }));
+}
+
+export function demoSaveBonus(draft: BonusDraft): string {
+  if (!staff(me())) throw new Error("Você não tem permissão para esta ação.");
+  return update((db) => {
+    const positionIds = draft.positions.map((p) => {
+      if ("id" in p) return p.id;
+      const created: Position = { id: id("p"), name: p.name, category: p.category, steps: p.steps, commonMistakes: p.commonMistakes };
+      db.positions.push(created);
+      return created.id;
+    });
+    const bonusId = draft.id ?? id("b");
+    const existing = db.bonuses.find((b) => b.id === bonusId);
+    const bonus = {
+      id: bonusId,
+      title: draft.title,
+      summary: draft.summary,
+      releaseAt: draft.releaseAt ?? existing?.releaseAt ?? new Date().toISOString(),
+      positionIds: [...new Set(positionIds)],
+      videos: draft.videos.map((v) => ({
+        id: id("v"),
+        title: v.title,
+        src: `https://youtu.be/${youTubeId(v.url)}`,
+        positionId: v.positionIndex !== undefined ? positionIds[v.positionIndex] : undefined,
+      })),
+    };
+    db.bonuses = [...db.bonuses.filter((b) => b.id !== bonusId), bonus];
+    return bonusId;
+  });
+}
+
+export function demoDeleteBonus(bonusId: string) {
+  if (!staff(me())) throw new Error("Você não tem permissão para esta ação.");
+  update((db) => {
+    db.bonuses = db.bonuses.filter((b) => b.id !== bonusId);
   });
 }
