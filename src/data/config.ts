@@ -15,38 +15,38 @@ export const academy: Academy = {
 /** Professores (usados no formulário de registro de aula). */
 export const coaches = ["Bernardo", "Luiza", "Rogério", "Matheus"];
 
-/** Turmas de jiu-jítsu que entram no diário. */
-export const classNames = [
-  "SEJJA Training",
-  "SEJJA No-Gi",
-  "SEJJA Women",
-  "SEJJA Flow",
-  "SEJJA Rounds",
-  "SEJJA Open",
-];
+/** Turmas de jiu-jítsu adulto que entram no diário. */
+export const classNames = ["Jiu-Jítsu Adultos", "Jiu-Jítsu No Gi", "Feminino", "Open Mat"];
 
-/** Grade semanal de jiu-jítsu (fonte: grade de horários SEJJA). Kids, Conditioning e Recovery ficam fora do diário. */
+const slot = (weekday: number, time: string, end: string, name: string): ScheduleSlot => ({ weekday, time, end, name });
+
+/**
+ * Grade semanal de jiu-jítsu adulto (fonte: grade oficial SEJJA, dez/2026).
+ * Kids e Yoga ficam fora do app. Para mudar a grade, edite esta lista.
+ */
 export const schedule: ScheduleSlot[] = [
-  ...[1, 3].flatMap((weekday) => [
-    { weekday, time: "06:30", name: "SEJJA Training" },
-    { weekday, time: "07:30", name: "SEJJA No-Gi" },
-    { weekday, time: "08:30", name: "SEJJA Flow" },
-    { weekday, time: "12:30", name: "SEJJA Flow" },
-    { weekday, time: "19:00", name: "SEJJA Training" },
-    { weekday, time: "20:00", name: "SEJJA Rounds" },
+  // Segunda
+  slot(1, "06:00", "07:00", "Jiu-Jítsu Adultos"),
+  slot(1, "12:00", "13:00", "Jiu-Jítsu Adultos"),
+  slot(1, "19:30", "20:30", "Jiu-Jítsu No Gi"),
+  slot(1, "20:30", "21:00", "Open Mat"),
+  // Terça e quinta
+  ...[2, 4].flatMap((d) => [
+    slot(d, "07:10", "08:10", "Jiu-Jítsu Adultos"),
+    slot(d, "12:00", "13:00", "Jiu-Jítsu Adultos"),
+    slot(d, "18:10", "19:10", "Jiu-Jítsu No Gi"),
+    slot(d, "19:30", "20:30", "Jiu-Jítsu Adultos"),
+    slot(d, "20:30", "21:00", "Open Mat"),
   ]),
-  ...[2, 4].flatMap((weekday) => [
-    { weekday, time: "06:30", name: "SEJJA Training" },
-    { weekday, time: "08:30", name: "SEJJA Flow" },
-    { weekday, time: "12:30", name: "SEJJA Flow" },
-    { weekday, time: "19:00", name: "SEJJA Women" },
-    { weekday, time: "20:00", name: "SEJJA No-Gi" },
-  ]),
-  { weekday: 5, time: "07:00", name: "SEJJA Flow" },
-  { weekday: 5, time: "18:00", name: "SEJJA Open" },
-  { weekday: 5, time: "19:30", name: "SEJJA Flow" },
-  { weekday: 6, time: "10:00", name: "SEJJA Training" },
-  { weekday: 6, time: "11:00", name: "SEJJA Open" },
+  // Quarta
+  slot(3, "12:00", "13:00", "Jiu-Jítsu Adultos"),
+  slot(3, "19:30", "20:30", "Feminino"),
+  // Sexta
+  slot(5, "06:00", "07:00", "Jiu-Jítsu No Gi"),
+  slot(5, "12:00", "13:00", "Jiu-Jítsu Adultos"),
+  slot(5, "19:30", "20:30", "Jiu-Jítsu Adultos"),
+  // Sábado
+  slot(6, "09:10", "10:30", "Open Mat"),
 ];
 
 // ---------------------------------------------------------------------------

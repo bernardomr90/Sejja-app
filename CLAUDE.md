@@ -49,7 +49,9 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   demonstração).
 - **Configuração da casa** (academia, turmas, professores, grade semanal, Código Sejja)
   fica em `src/data/config.ts`; o Código Sejja oficial são os 12 fundamentos do quadro da
-  academia (um por semana no Início; lista completa em Manual > Código de ética); tipos em `src/data/types.ts`. Telas não têm dados fixos.
+  academia (um por semana no Início; lista completa em Manual > Código de ética); a grade é a
+  oficial de jiu-jítsu adulto (Kids e Yoga ficam fora) e muda só editando `schedule`, sem tela
+  de edição; tipos em `src/data/types.ts`. Telas não têm dados fixos.
 - **Conteúdo nasce no app:** o professor registra a aula (um tema pode valer para vários
   dias e turmas), e cada posição nova entra na biblioteca do Método Raiz. Não carregar
   posições ou aulas inventadas no banco.
