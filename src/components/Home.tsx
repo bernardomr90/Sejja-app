@@ -59,7 +59,9 @@ export function Home() {
               <p className="text-[15px] font-medium">{c.name}</p>
               <p className="mt-0.5 text-[13px] text-muted">{relativeDay(c.date, today)}</p>
             </div>
-            <span className="text-[15px] tabular-nums text-stone">{c.time}</span>
+            <span className="text-[15px] tabular-nums text-stone">
+              {c.time}–{c.end}
+            </span>
           </li>
         ))}
       </ul>

@@ -17,14 +17,16 @@ export interface Academy {
 export interface ScheduleSlot {
   /** 1 = segunda ... 6 = sábado. */
   weekday: number;
-  time: string; // "19:00"
-  name: string; // "SEJJA Training"
+  time: string; // "19:30"
+  end: string; // "20:30"
+  name: string; // "Jiu-Jítsu Adultos"
 }
 
 /** Horário da grade numa data concreta (usado em "Próximas aulas"). */
 export interface ClassSession {
   date: IsoDate;
   time: string;
+  end: string;
   name: string;
 }
 
