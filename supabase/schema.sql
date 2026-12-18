@@ -913,8 +913,9 @@ grant select on public.lesson_clarity, public.position_clarity, public.lesson_fe
 -- Os alunos são incluídos depois, pela tela Professor > Acessos (admin).
 -- =============================================================================
 insert into public.allowed_emails (email, name, role) values
-  ('luiza@exemplo.com',    'Luiza',    'admin'),
-  ('bernardo@exemplo.com', 'Bernardo', 'admin'),
-  ('rogerio@exemplo.com',  'Rogério',  'professor'),
-  ('matheus@exemplo.com',  'Matheus',  'professor')
+  ('luiza@exemplo.com',    'Luiza Duarte',       'admin'),
+  ('bernardo@exemplo.com', 'Bernardo Ribeiro',   'admin'),
+  ('matheus@exemplo.com',  'Matheus Nascimento', 'professor'),
+  ('ana@exemplo.com',      'Ana Tanganelli',     'professor'),
+  ('fernando@exemplo.com', 'Fernando Portella',  'professor')
 on conflict (email) do update set name = excluded.name, role = excluded.role;

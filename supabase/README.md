@@ -19,7 +19,8 @@ Nada aqui exige programar; são cliques e copiar e colar.
 
 1. Abra o arquivo `supabase/schema.sql` deste repositório.
 2. No final dele, em **CARGA INICIAL**, troque os e-mails de exemplo pelos e-mails reais dos
-   professores (Luiza e Bernardo como `admin`; Rogério e Matheus como `professor`).
+   professores (Luiza Duarte e Bernardo Ribeiro como `admin`; Matheus Nascimento, Ana Tanganelli
+   e Fernando Portella como `professor`).
 3. No Supabase, vá em **SQL Editor > New query**, cole o arquivo inteiro e clique em **Run**.
    Deve terminar com "Success. No rows returned".
 

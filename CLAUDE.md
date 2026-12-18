@@ -53,8 +53,10 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
 - **Configuração da casa** (academia, turmas, professores, grade semanal, Código Sejja)
   fica em `src/data/config.ts`; o Código Sejja oficial são os 12 fundamentos do quadro da
   academia (um por semana no Início; lista completa em Manual > Código de ética); a grade é a
-  oficial de jiu-jítsu adulto (Kids e Yoga ficam fora) e muda só editando `schedule`, sem tela
-  de edição; tipos em `src/data/types.ts`. Telas não têm dados fixos.
+  oficial de jiu-jítsu adulto (Kids e Yoga ficam fora), com o professor de cada turma, e muda só
+  editando `schedule`, sem tela de edição. Professores: Bernardo Ribeiro, Luiza Duarte, Matheus
+  Nascimento, Ana Tanganelli e Fernando Portella. Almoço às 12:10; o Open Mat das 20:30 foi unido
+  à aula anterior (até 21:00), e o de sábado às 09:10 continua; tipos em `src/data/types.ts`. Telas não têm dados fixos.
 - **Conteúdo nasce no app:** o professor registra a aula (um tema pode valer para vários
   dias e turmas), e cada posição nova entra na biblioteca do Método Raiz. Não carregar
   posições ou aulas inventadas no banco. Única carga, a pedido dos sócios: os **nomes** dos

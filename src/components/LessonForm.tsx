@@ -32,6 +32,15 @@ function suggestedRow(date: string): SessionRow {
     : { key: key(), date, time: "19:00", className: classNames[0], custom: true };
 }
 
+/** Professor da turma pela grade; se forem dois, o usuário, quando for um deles. */
+function coachOf(row: SessionRow | undefined, userName: string | undefined): string | undefined {
+  if (!row || row.custom) return undefined;
+  const list = slotsOn(row.date).find((g) => g.time === row.time && g.name === row.className)?.coaches ?? [];
+  return list.find((c) => userName && firstName(c) === firstName(userName)) ?? list[0];
+}
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0].toLowerCase();
+
 function rowsFrom(lesson: Lesson, shiftDays: number): SessionRow[] {
   return [...lesson.sessions]
     .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
@@ -58,11 +67,14 @@ export function LessonForm({
   const today = nowInRio().date;
   const editing = !!initial && !duplicate;
 
-  const defaultCoach = coaches.find((c) => user?.name.startsWith(c)) ?? coaches[0];
   const [sessions, setSessions] = useState<SessionRow[]>(() =>
     initial ? rowsFrom(initial, duplicate ? 7 : 0) : [suggestedRow(today)],
   );
-  const [coach, setCoach] = useState(initial?.coach ?? defaultCoach);
+  // Professor: o da turma na grade; senão, o próprio usuário, se estiver na lista.
+  const mineCoach = coaches.find((c) => user && firstName(c) === firstName(user.name));
+  const [coach, setCoach] = useState(() => initial?.coach ?? coachOf(sessions[0], user?.name) ?? mineCoach ?? coaches[0]);
+  // Enquanto o professor não escolher à mão, acompanha a primeira turma marcada.
+  const [coachTouched, setCoachTouched] = useState(!!initial);
   const [theme, setTheme] = useState(initial?.theme ?? "");
   // Semana do programa de 16 semanas, pela data da primeira turma marcada.
   const firstDate = sessions.map((x) => x.date).filter(Boolean).sort()[0];
@@ -73,7 +85,12 @@ export function LessonForm({
   const [busy, setBusy] = useState(false);
 
   function updateRow(k: string, patch: Partial<SessionRow>) {
-    setSessions((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
+    const rows = sessions.map((r) => (r.key === k ? { ...r, ...patch } : r));
+    setSessions(rows);
+    if (!coachTouched && rows[0]?.key === k) {
+      const c = coachOf(rows[0], user?.name);
+      if (c) setCoach(c);
+    }
   }
 
   function addRow() {
@@ -214,7 +231,17 @@ export function LessonForm({
         </div>
         <div>
           <label className={label} htmlFor="f-coach">Professor</label>
-          <select id="f-coach" value={coach} onChange={(e) => setCoach(e.target.value)} className={field}>
+          <select
+            id="f-coach"
+            value={coach}
+            onChange={(e) => {
+              setCoach(e.target.value);
+              setCoachTouched(true);
+            }}
+            className={field}
+          >
+            {/* Aula antiga com um nome fora da lista: continua aparecendo. */}
+            {!coaches.includes(coach) && <option>{coach}</option>}
             {coaches.map((c) => (
               <option key={c}>{c}</option>
             ))}

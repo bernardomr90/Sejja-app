@@ -20,6 +20,8 @@ export interface ScheduleSlot {
   time: string; // "19:30"
   end: string; // "20:30"
   name: string; // "Jiu-Jítsu Adultos"
+  /** Professores da turma (nomes de `coaches` em src/data/config.ts). */
+  coaches?: string[];
 }
 
 /** Horário da grade numa data concreta (usado em "Próximas aulas"). */
@@ -28,6 +30,7 @@ export interface ClassSession {
   time: string;
   end: string;
   name: string;
+  coaches?: string[];
 }
 
 export interface Principle {
