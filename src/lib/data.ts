@@ -28,6 +28,7 @@ import type {
   SurveySummary,
 } from "@/data/types";
 import * as demo from "./demo";
+import { contentKey } from "./program";
 import { isConfigured, supabase } from "./supabase";
 import { youTubeId } from "./youtube";
 
@@ -259,35 +260,37 @@ export async function deleteLesson(id: string) {
 // ---------------------------------------------------------------------------
 
 type ProgramRow = {
+  cycle: number;
   week: number;
   summary: string;
-  program_week_positions: { ord: number; positions: PositionRow | null }[];
-  program_week_videos: { id: string; title: string; url: string; position_id: string | null; ord: number }[];
+  program_content_positions: { ord: number; positions: PositionRow | null }[];
+  program_content_videos: { id: string; title: string; url: string; position_id: string | null; ord: number }[];
 };
 
 /**
- * Conteúdo das semanas do programa, por número da semana. O aluno recebe só as semanas
- * já abertas (o banco filtra pelo RLS; na demonstração, o filtro é feito aqui no aparelho).
+ * Conteúdo das semanas do programa, por "ciclo-semana" (contentKey). O aluno recebe só as
+ * semanas já abertas (o banco filtra pelo RLS; na demonstração, o filtro é feito no aparelho).
  */
-async function fetchProgram(): Promise<Record<number, ProgramContent>> {
+async function fetchProgram(): Promise<Record<string, ProgramContent>> {
   if (isDemo) return local(demo.demoProgram);
   const { data, error } = await sb()
-    .from("program_weeks")
-    .select(`week, summary,
-      program_week_positions (ord, positions (id, name, category, steps, common_mistakes)),
-      program_week_videos (id, title, url, position_id, ord)`);
+    .from("program_content")
+    .select(`cycle, week, summary,
+      program_content_positions (ord, positions (id, name, category, steps, common_mistakes)),
+      program_content_videos (id, title, url, position_id, ord)`);
   if (error) fail(error, "Não foi possível carregar o programa.");
   return Object.fromEntries(
     (data as unknown as ProgramRow[]).map((r) => [
-      r.week,
+      contentKey(r.cycle, r.week),
       {
+        cycle: r.cycle,
         week: r.week,
         summary: r.summary,
-        positions: r.program_week_positions
+        positions: r.program_content_positions
           .filter((x) => x.positions)
           .sort((a, b) => a.ord - b.ord)
           .map((x) => toPosition(x.positions!)),
-        videos: r.program_week_videos
+        videos: r.program_content_videos
           .sort((a, b) => a.ord - b.ord)
           .map((v) => ({ id: v.id, title: v.title, src: v.url, positionId: v.position_id ?? undefined })),
       },
@@ -303,6 +306,7 @@ export function useProgramContent() {
 export const hasContent = (c?: ProgramContent) => !!c && (!!c.summary.trim() || c.positions.length > 0 || c.videos.length > 0);
 
 export interface ProgramWeekDraft {
+  cycle: number;
   week: number;
   summary: string;
   positions: LessonDraft["positions"];
@@ -314,6 +318,7 @@ export async function saveProgramWeek(draft: ProgramWeekDraft) {
     await local(() => demo.demoSaveProgramWeek(draft));
   } else {
     const p = {
+      cycle: draft.cycle,
       week: draft.week,
       summary: draft.summary,
       positions: draft.positions.map((pos) =>

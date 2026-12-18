@@ -30,7 +30,7 @@ alunos). Sem as variáveis do Supabase, ele roda em **modo demonstração**
 (`src/lib/demo.ts`): entrada sem código com escolha de perfil (aluno ou
 professor; o professor da demonstração entra como `admin` e vê tudo, inclusive Acessos), tudo salvo no próprio aparelho e conteúdo de exemplo fictício em
 `src/data/demo-content.ts` (usado só nesse modo, nunca no banco). Os exemplos seguem o programa de
-16 semanas (uma aula por semana do ciclo atual, até hoje) e têm versão (`DEMO_VERSION`): ao
+16 semanas (uma aula por semana do ciclo atual, até hoje; conteúdo gravado nos Ciclos 1 e 2) e têm versão (`DEMO_VERSION`): ao
 mudá-la, os aparelhos trocam os exemplos e mantêm o que foi criado neles. Em /conta há
 "Recomeçar demonstração". Cada função de `src/lib/data.ts` escolhe entre Supabase e
 demonstração (`isDemo`); toda função nova precisa dos dois caminhos.
@@ -62,15 +62,18 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   só veem agregados pelas views; o nome do aluno só aparece se ele autorizar contato.
   Comparação entre professores: só admin.
 - **Aviso aos alunos:** pelo WhatsApp da turma (botão com mensagem pronta), não por push.
-- **Programa gravado com antecedência:** cada uma das 16 semanas tem conteúdo próprio
-  (explicação, posições e vídeos), gravado uma vez e válido para todos os ciclos
-  (tabelas `program_weeks`, `program_week_positions`, `program_week_videos`; RPC
-  `save_program_week`). A semana n abre para os alunos na primeira vez que acontece:
-  segunda-feira da semana n a partir de 2/11/2026, às 06:00 do Rio, e depois fica aberta
-  para sempre. A regra está em `program_week_open` (schema.sql) e em `releaseOf` /
-  `isReleased` (`src/lib/program.ts`); as duas precisam bater. O RLS esconde do aluno as
-  semanas fechadas e as posições que só aparecem nelas. O Diário por data continua, para
-  registrar o que mudou em cada aula.
+- **Programa gravado com antecedência, por ciclo:** cada ciclo de 16 semanas tem conteúdo
+  próprio por semana (explicação, posições e vídeos), que o professor grava antes, inclusive
+  para ciclos futuros ("Copiar do Ciclo N−1" reaproveita a mesma semana do ciclo anterior).
+  Tabelas `program_content`, `program_content_positions`, `program_content_videos` (chave
+  ciclo + semana); RPC `save_program_week`. Numeração: o ciclo que começou em 2/11/2026 é o
+  **Ciclo 2** (`programStartCycle`); o Ciclo 1 foi de 13/07 a 31/10/2026. A semana n do
+  ciclo c abre para os alunos na segunda-feira dela, às 06:00 do Rio, e fica aberta: ciclos
+  concluídos continuam disponíveis para consulta; os futuros ficam fechados. A regra está em
+  `program_week_open(c, n)` (schema.sql) e em `releaseOf` / `isReleased`
+  (`src/lib/program.ts`); as duas precisam bater. O RLS esconde do aluno as semanas fechadas
+  e as posições que só aparecem nelas. O Diário por data continua, para registrar o que
+  mudou em cada aula.
 - **Vídeos:** o professor sobe o vídeo no YouTube da SEJJA como "não listado" e cola o
   link; o app só guarda o link e incorpora o player (`src/lib/youtube.ts`). Custo zero.
 - "Hoje" é sempre a data do Rio (`America/Sao_Paulo`), calculada no aparelho.
@@ -95,7 +98,8 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
 - `src/app/`: rotas `/entrar` (login), `/conta` (minha conta), `/` (Início), `/aulas` (diário e, em
   `?ver=programa`, o programa de 16 semanas do Método Raiz: `src/data/program.ts`, semana 01 de
   referência em 2/11/2026, sem pausa em recesso), `/aulas/ver?id=` (aula),
-  `/aulas/semana?n=` (conteúdo gravado da semana do programa, com cadeado até liberar),
+  `/aulas/semana?c=&n=` (conteúdo gravado de uma semana de um ciclo, com cadeado até liberar;
+  sem `c`, o ciclo atual),
   `/tecnicas` (biblioteca do Método Raiz), `/caderno` (anotações e favoritos),
   `/manual` (Manual do aluno: Código SEJJA, conduta, ética, regras do tatame e graduação;
   aba só para alunos; textos em `src/data/manual.ts`, preenchidos quando os sócios enviarem;

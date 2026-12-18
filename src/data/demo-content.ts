@@ -2,11 +2,12 @@
 // Nunca vai para o banco. Nomes de alunos e e-mails são fictícios.
 // Posições e textos são ilustrativos, não são o Método Raiz oficial. As aulas de exemplo
 // seguem o programa de 16 semanas (src/data/program.ts): uma aula por semana do ciclo atual,
-// e as 16 semanas já vêm com conteúdo gravado (resumo e posições), liberado semana a semana.
+// e as 16 semanas do ciclo anterior e do atual já vêm com conteúdo gravado (resumo e
+// posições), liberado semana a semana.
 
 import type { ClarityLevel, IsoDate, Position, Role } from "./types";
 import { addDays } from "@/lib/dates";
-import { cycleWeeks, programWeekOf } from "@/lib/program";
+import { contentKey, cycleWeeks, programWeekOf } from "@/lib/program";
 import { slotsOn } from "@/lib/schedule";
 
 export interface DemoLesson {
@@ -21,7 +22,7 @@ export interface DemoLesson {
 }
 
 /** Versão do conteúdo de exemplo. Ao mudar, os aparelhos migram (src/lib/demo.ts). */
-export const DEMO_VERSION = 3;
+export const DEMO_VERSION = 4;
 
 export interface DemoProgramWeek {
   summary: string;
@@ -32,7 +33,7 @@ export interface DemoProgramWeek {
 export interface DemoDb {
   version?: number;
   positions: Position[];
-  /** Conteúdo gravado de cada semana do programa, por número da semana (1 a 16). */
+  /** Conteúdo gravado de cada semana de cada ciclo, por "ciclo-semana" (ex.: "2-8"). */
   program: Record<string, DemoProgramWeek>;
   lessons: DemoLesson[];
   notes: Record<string, Record<string, { text: string; updatedAt: string }>>;
@@ -249,9 +250,15 @@ export function demoSeed(today: IsoDate, now = "23:59"): DemoDb {
     createdAt: at(1),
   });
 
-  // Conteúdo gravado das 16 semanas (sem vídeos: não inventamos links).
+  // Conteúdo gravado das 16 semanas do ciclo anterior e do atual (sem vídeos: não
+  // inventamos links). Os próximos ciclos ficam para o professor gravar.
   const program: Record<string, DemoProgramWeek> = Object.fromEntries(
-    Object.entries(weekContent).map(([n, c]) => [n, { summary: c.summary, positionIds: c.positions.map((p) => p.id), videos: [] }]),
+    [current.cycle - 1, current.cycle].flatMap((cycle) =>
+      Object.entries(weekContent).map(([n, c]) => [
+        contentKey(cycle, Number(n)),
+        { summary: c.summary, positionIds: c.positions.map((p) => p.id), videos: [] },
+      ]),
+    ),
   );
 
   return {

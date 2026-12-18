@@ -11,21 +11,34 @@ const field =
 
 /** Conteúdo gravado de uma semana do programa: explicação, posições e vídeos. */
 export function ProgramWeekForm({
+  cycle,
   week,
   initial,
+  previous,
   onDone,
   onCancel,
 }: {
+  cycle: number;
   week: ProgramWeek;
   initial?: ProgramContent;
+  /** A mesma semana do ciclo anterior, para reaproveitar. */
+  previous?: ProgramContent;
   onDone: () => void;
   onCancel: () => void;
 }) {
   const [summary, setSummary] = useState(initial?.summary ?? "");
   const [content, setContent] = useState<ContentState>(() => contentFrom(initial?.positions, initial?.videos));
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const defaultTitle = `Semana ${String(week.n).padStart(2, "0")} · ${week.theme}`;
+  const defaultTitle = `Ciclo ${cycle} · Semana ${String(week.n).padStart(2, "0")} · ${week.theme}`;
+
+  function copyPrevious() {
+    if (!previous) return;
+    setSummary(previous.summary);
+    setContent(contentFrom(previous.positions, previous.videos));
+    setCopied(true);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,7 +46,7 @@ export function ProgramWeekForm({
     setError(null);
     setBusy(true);
     try {
-      await saveProgramWeek({ week: week.n, summary: summary.trim(), ...contentDraft(content, defaultTitle) });
+      await saveProgramWeek({ cycle, week: week.n, summary: summary.trim(), ...contentDraft(content, defaultTitle) });
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -44,10 +57,13 @@ export function ProgramWeekForm({
   return (
     <form onSubmit={submit} className="space-y-6 rounded-2xl border border-line p-4">
       <div>
-        <p className="eyebrow mb-1">Conteúdo da semana</p>
-        <p className="text-[13px] leading-relaxed text-muted">
-          Vale para todos os ciclos. Os alunos só veem quando a semana abrir.
-        </p>
+        <p className="eyebrow mb-1">Conteúdo da semana · Ciclo {cycle}</p>
+        <p className="text-[13px] leading-relaxed text-muted">Os alunos só veem quando a semana abrir.</p>
+        {previous && (
+          <button type="button" onClick={copyPrevious} className="mt-2 text-[13px] font-medium text-accent">
+            {copied ? `Copiado do Ciclo ${cycle - 1}. Revise e salve.` : `Copiar do Ciclo ${cycle - 1}`}
+          </button>
+        )}
       </div>
 
       <div>

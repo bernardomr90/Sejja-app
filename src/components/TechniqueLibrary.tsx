@@ -8,6 +8,7 @@ import { categories } from "@/data/config";
 import { formatShortDate } from "@/lib/dates";
 import { useFavorites, useLessons, usePositions, useProgramContent } from "@/lib/data";
 import { programBlocks } from "@/data/program";
+import { weekHref } from "./ProgramWeekDetail";
 import { lessonHref } from "@/lib/positions";
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -108,7 +109,9 @@ export function TechniqueLibrary() {
             <div className="divide-y divide-line rounded-2xl border border-line">
               {items.map((p) => {
                 const seenIn = allLessons.filter((l) => l.positions.some((x) => x.id === p.id));
-                const inWeeks = programWeeks.filter((w) => w.positions.some((x) => x.id === p.id)).map((w) => w.week);
+                const inWeeks = programWeeks
+                  .filter((w) => w.positions.some((x) => x.id === p.id))
+                  .sort((a, b) => b.cycle - a.cycle || a.week - b.week);
                 return (
                   <details key={p.id} id={p.id} className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
@@ -118,7 +121,7 @@ export function TechniqueLibrary() {
                       </span>
                       <span className="flex items-center gap-3 text-[12px] text-muted">
                         {seenIn.length === 0 && inWeeks.length > 0
-                          ? `Semana ${String(inWeeks[0]).padStart(2, "0")}`
+                          ? `Semana ${String(inWeeks[0].week).padStart(2, "0")}`
                           : `${seenIn.length} ${seenIn.length === 1 ? "aula" : "aulas"}`}
                         <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={1.5}>
                           <path d="m3 4.5 3 3 3-3" />
@@ -131,11 +134,13 @@ export function TechniqueLibrary() {
                         <div className="mt-3 px-2">
                           <p className="eyebrow mb-2">Aparece em</p>
                           <ul className="space-y-1.5">
-                            {inWeeks.map((n) => (
-                              <li key={`w${n}`}>
-                                <Link href={`/aulas/semana?n=${n}`} className="flex justify-between gap-3 text-[14px] text-stone hover:text-paper">
-                                  <span>{themeOf[n]}</span>
-                                  <span className="shrink-0 tabular-nums text-muted">Semana {String(n).padStart(2, "0")}</span>
+                            {inWeeks.map((w) => (
+                              <li key={`w${w.cycle}-${w.week}`}>
+                                <Link href={weekHref(w.cycle, w.week)} className="flex justify-between gap-3 text-[14px] text-stone hover:text-paper">
+                                  <span>{themeOf[w.week]}</span>
+                                  <span className="shrink-0 tabular-nums text-muted">
+                                    Ciclo {w.cycle} · Semana {String(w.week).padStart(2, "0")}
+                                  </span>
                                 </Link>
                               </li>
                             ))}
