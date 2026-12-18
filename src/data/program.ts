@@ -11,10 +11,19 @@ export const programStart = "2026-11-02";
 export const programStartCycle = 2;
 
 /**
- * Hora em que o conteúdo de cada semana abre para os alunos: depois da primeira turma da
- * segunda-feira (06:00). Mesma regra da função program_week_open em supabase/schema.sql.
+ * Aulas de cada semana do programa. Cada aula vale para todas as turmas dos seus dias
+ * (segunda = 1). Sábado é Open Mat, sem aula nova. A aula abre para os alunos no fim do
+ * último dia dela, quando termina o último horário da grade (lessonReleaseOf em
+ * src/lib/program.ts); o horário calculado é gravado em program_lessons.release_at.
  */
-export const programReleaseTime = "06:00";
+export const programLessons = [
+  { n: 1, days: [1, 2], label: "Segunda e terça" },
+  { n: 2, days: [3, 4], label: "Quarta e quinta" },
+  { n: 3, days: [5], label: "Sexta" },
+] as const;
+
+/** Horário de liberação quando o último dia da aula não tem turma na grade. */
+export const programFallbackRelease = "21:00";
 
 export const programBlocks: ProgramBlock[] = [
   {

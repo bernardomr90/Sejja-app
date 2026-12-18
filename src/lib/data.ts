@@ -19,7 +19,8 @@ import type {
   MonthlySurvey,
   Position,
   PositionCategory,
-  ProgramContent,
+  ProgramLesson,
+  Fundamental,
   PositionClarity,
   Question,
   Role,
@@ -29,7 +30,7 @@ import type {
   SurveySummary,
 } from "@/data/types";
 import * as demo from "./demo";
-import { contentKey } from "./program";
+import { lessonKey, lessonReleaseOf } from "./program";
 import { isConfigured, supabase } from "./supabase";
 import { youTubeId } from "./youtube";
 
@@ -260,38 +261,46 @@ export async function deleteLesson(id: string) {
 // Programa de 16 semanas: conteúdo gravado com antecedência
 // ---------------------------------------------------------------------------
 
-type ProgramRow = {
+type ProgramLessonRow = {
+  id: string;
   cycle: number;
   week: number;
+  aula: number;
+  title: string;
   summary: string;
-  program_content_positions: { ord: number; positions: PositionRow | null }[];
-  program_content_videos: { id: string; title: string; url: string; position_id: string | null; ord: number }[];
+  release_at: string;
+  program_lesson_positions: { ord: number; positions: PositionRow | null }[];
+  program_lesson_videos: { id: string; title: string; url: string; position_id: string | null; ord: number }[];
 };
 
 /**
- * Conteúdo das semanas do programa, por "ciclo-semana" (contentKey). O aluno recebe só as
- * semanas já abertas (o banco filtra pelo RLS; na demonstração, o filtro é feito no aparelho).
+ * Aulas gravadas do programa, por "ciclo-semana-aula" (lessonKey). O aluno recebe só as
+ * aulas já abertas (o banco filtra pelo RLS; na demonstração, o filtro é feito no aparelho).
  */
-async function fetchProgram(): Promise<Record<string, ProgramContent>> {
-  if (isDemo) return local(demo.demoProgram);
+async function fetchProgramLessons(): Promise<Record<string, ProgramLesson>> {
+  if (isDemo) return local(demo.demoProgramLessons);
   const { data, error } = await sb()
-    .from("program_content")
-    .select(`cycle, week, summary,
-      program_content_positions (ord, positions (id, name, category, steps, common_mistakes)),
-      program_content_videos (id, title, url, position_id, ord)`);
+    .from("program_lessons")
+    .select(`id, cycle, week, aula, title, summary, release_at,
+      program_lesson_positions (ord, positions (id, name, category, steps, common_mistakes)),
+      program_lesson_videos (id, title, url, position_id, ord)`);
   if (error) fail(error, "Não foi possível carregar o programa.");
   return Object.fromEntries(
-    (data as unknown as ProgramRow[]).map((r) => [
-      contentKey(r.cycle, r.week),
+    (data as unknown as ProgramLessonRow[]).map((r) => [
+      lessonKey(r.cycle, r.week, r.aula),
       {
+        id: r.id,
         cycle: r.cycle,
         week: r.week,
+        aula: r.aula,
+        title: r.title,
         summary: r.summary,
-        positions: r.program_content_positions
+        releaseAt: r.release_at,
+        positions: r.program_lesson_positions
           .filter((x) => x.positions)
           .sort((a, b) => a.ord - b.ord)
           .map((x) => toPosition(x.positions!)),
-        videos: r.program_content_videos
+        videos: r.program_lesson_videos
           .sort((a, b) => a.ord - b.ord)
           .map((v) => ({ id: v.id, title: v.title, src: v.url, positionId: v.position_id ?? undefined })),
       },
@@ -299,29 +308,35 @@ async function fetchProgram(): Promise<Record<string, ProgramContent>> {
   );
 }
 
-export function useProgramContent() {
-  return useQuery({ queryKey: ["program"], queryFn: fetchProgram });
+export function useProgramLessons() {
+  return useQuery({ queryKey: ["program"], queryFn: fetchProgramLessons });
 }
 
-/** Semana com algum conteúdo gravado. */
-export const hasContent = (c?: ProgramContent) => !!c && (!!c.summary.trim() || c.positions.length > 0 || c.videos.length > 0);
+/** Aula gravada já aberta para os alunos? */
+export const isProgramLessonOpen = (l: Pick<ProgramLesson, "releaseAt">, now = Date.now()) => now >= Date.parse(l.releaseAt);
 
-export interface ProgramWeekDraft {
+export interface ProgramLessonDraft {
   cycle: number;
   week: number;
+  aula: number;
+  title: string;
   summary: string;
   positions: LessonDraft["positions"];
   videos: LessonDraft["videos"];
 }
 
-export async function saveProgramWeek(draft: ProgramWeekDraft) {
+export async function saveProgramLesson(draft: ProgramLessonDraft) {
+  const releaseAt = lessonReleaseOf(draft.cycle, draft.week, draft.aula).iso;
   if (isDemo) {
-    await local(() => demo.demoSaveProgramWeek(draft));
+    await local(() => demo.demoSaveProgramLesson(draft, releaseAt));
   } else {
     const p = {
       cycle: draft.cycle,
       week: draft.week,
+      aula: draft.aula,
+      title: draft.title,
       summary: draft.summary,
+      release_at: releaseAt,
       positions: draft.positions.map((pos) =>
         "id" in pos
           ? { id: pos.id }
@@ -333,11 +348,67 @@ export async function saveProgramWeek(draft: ProgramWeekDraft) {
         position_index: v.positionIndex ?? null,
       })),
     };
-    const { error } = await sb().rpc("save_program_week", { p });
-    if (error) fail(error, "Não foi possível salvar a semana. Tente de novo.");
+    const { error } = await sb().rpc("save_program_lesson", { p });
+    if (error) fail(error, "Não foi possível salvar a aula. Tente de novo.");
   }
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: ["program"] }),
+    queryClient.invalidateQueries({ queryKey: ["positions"] }),
+  ]);
+}
+
+// ---------------------------------------------------------------------------
+// Fundamentos: posições básicas fixas da biblioteca
+// ---------------------------------------------------------------------------
+
+type FundamentalRow = { ord: number; video_url: string | null; positions: PositionRow | null };
+
+async function fetchFundamentals(): Promise<Fundamental[]> {
+  if (isDemo) return local(demo.demoFundamentals);
+  const { data, error } = await sb()
+    .from("fundamentals")
+    .select("ord, video_url, positions (id, name, category, steps, common_mistakes)")
+    .order("ord");
+  if (error) fail(error, "Não foi possível carregar os fundamentos.");
+  return (data as unknown as FundamentalRow[])
+    .filter((r) => r.positions)
+    .map((r) => ({ position: toPosition(r.positions!), ord: r.ord, videoUrl: r.video_url }));
+}
+
+export function useFundamentals() {
+  return useQuery({ queryKey: ["fundamentals"], queryFn: fetchFundamentals });
+}
+
+export interface FundamentalDraft {
+  /** Vazio = novo fundamento. */
+  positionId?: string;
+  name: string;
+  category: PositionCategory;
+  steps: string[];
+  commonMistakes: string[];
+  /** Link do YouTube; vazio = sem vídeo. */
+  videoUrl: string;
+}
+
+export async function saveFundamental(draft: FundamentalDraft) {
+  const id = youTubeId(draft.videoUrl);
+  const videoUrl = id ? `https://youtu.be/${id}` : null;
+  if (isDemo) {
+    await local(() => demo.demoSaveFundamental(draft, videoUrl));
+  } else {
+    const p = {
+      position_id: draft.positionId ?? null,
+      name: draft.name,
+      category: draft.category,
+      steps: draft.steps,
+      common_mistakes: draft.commonMistakes,
+      video_url: videoUrl,
+    };
+    const { error } = await sb().rpc("save_fundamental", { p });
+    if (error) fail(error, "Não foi possível salvar o fundamento. Tente de novo.");
+  }
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["fundamentals"] }),
     queryClient.invalidateQueries({ queryKey: ["positions"] }),
   ]);
 }

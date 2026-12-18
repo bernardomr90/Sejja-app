@@ -3,25 +3,28 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSession } from "./AuthProvider";
-import { LockIcon, releaseLabel, weekHref } from "./ProgramWeekDetail";
+import { LockIcon, aulaOpen, hasLessonContent, releaseLabel, weekHref } from "./ProgramWeekDetail";
 import { Loading } from "./States";
-import { programNote } from "@/data/program";
+import { programLessons, programNote } from "@/data/program";
 import { isStaff, type LessonEntry } from "@/data/types";
-import { formatShortDate, nowInRio, parseIso, useToday } from "@/lib/dates";
-import { hasContent, useLessonEntries, useProgramContent } from "@/lib/data";
+import { formatShortDate, parseIso, useToday } from "@/lib/dates";
+import { useLessonEntries, useProgramLessons } from "@/lib/data";
 import { lessonHref } from "@/lib/positions";
-import { contentKey, cycleStatus, cycleWeeks, isReleased, programWeekOf } from "@/lib/program";
+import { cycleStatus, cycleWeeks, lessonKey, programWeekOf } from "@/lib/program";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const year = (iso: string) => parseIso(iso).getUTCFullYear();
 const longDate = (iso: string) => `${formatShortDate(iso)}/${year(iso)}`;
+/** "Aula 1 aberta" ou "Aulas 1 e 2 abertas". */
+export const openLabel = (aulas: number[]) =>
+  aulas.length === 1 ? `Aula ${aulas[0]} aberta` : `Aulas ${aulas.join(" e ")} abertas`;
 
 /** Programa do Método Raiz: o ciclo de 16 semanas, com as datas e as aulas registradas. */
 export function Program() {
   const today = useToday();
   const user = useSession();
   const { entries, isPending } = useLessonEntries();
-  const program = useProgramContent();
+  const program = useProgramLessons();
   const current = today ? programWeekOf(today) : null;
   const [offset, setOffset] = useState(0);
 
@@ -43,7 +46,7 @@ export function Program() {
   const weeks = cycleWeeks(cycle);
   const blocks = [...new Set(weeks.map((w) => w.block))];
   const staff = isStaff(user);
-  const now = nowInRio();
+  const now = Date.now();
 
   return (
     <div>
@@ -79,8 +82,14 @@ export function Program() {
                 const isCurrent = w.start === current.start;
                 const past = w.end < today && !isCurrent;
                 const lessons = byWeek.get(w.start) ?? [];
-                const open = isReleased(cycle, w.n, now);
-                const ready = hasContent(program.data?.[contentKey(cycle, w.n)]);
+                const aulas = programLessons.map(({ n: a }) => {
+                  const lesson = program.data?.[lessonKey(cycle, w.n, a)];
+                  return { a, open: aulaOpen(cycle, w.n, a, lesson, now), ready: hasLessonContent(lesson) };
+                });
+                // A semana abre com a Aula 1.
+                const open = aulas[0].open;
+                const ready = aulas.filter((x) => x.ready).length;
+                const next = aulas.find((x) => !x.open);
                 const href = weekHref(cycle, w.n);
                 return (
                   <li
@@ -109,15 +118,23 @@ export function Program() {
                       <p className="mt-1 text-[13px] leading-relaxed text-stone">{w.week.description}</p>
                       {staff ? (
                         <p className="mt-2 text-[12px] text-muted">
-                          <span className={ready ? "text-accent" : ""}>{ready ? "Conteúdo pronto" : "Sem conteúdo"}</span>
+                          <span className={ready === aulas.length ? "text-accent" : ""}>
+                            Aulas gravadas: {ready} de {aulas.length}
+                          </span>
                           {" · "}
-                          {open ? "Aberta para alunos" : `Libera em ${releaseLabel(cycle, w.n, today)}`}
+                          {next ? `Aula ${next.a} libera ${releaseLabel(cycle, w.n, next.a, today)}` : "Todas abertas"}
+                        </p>
+                      ) : !open ? (
+                        <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted">
+                          <LockIcon className="h-3.5 w-3.5" />
+                          Aula 1 libera {releaseLabel(cycle, w.n, 1, today)}
                         </p>
                       ) : (
-                        !open && (
-                          <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted">
-                            <LockIcon className="h-3.5 w-3.5" />
-                            Libera em {releaseLabel(cycle, w.n, today)}
+                        next && (
+                          <p className="mt-2 text-[12px] text-muted">
+                            {openLabel(aulas.filter((x) => x.open).map((x) => x.a))}
+                            {" · "}
+                            Aula {next.a} libera {releaseLabel(cycle, w.n, next.a, today)}
                           </p>
                         )
                       )}

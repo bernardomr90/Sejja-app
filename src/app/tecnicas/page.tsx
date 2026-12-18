@@ -10,7 +10,7 @@ export default function TechniquesPage() {
       <PageHeader
         eyebrow="Método Raiz"
         title="Biblioteca de técnicas."
-        subtitle="Cada posição ensinada, com os passos e as aulas em que apareceu."
+        subtitle="Os fundamentos para quem está começando e as técnicas de cada ciclo, com os passos e as aulas em que apareceram."
       />
       <TechniqueLibrary />
     </>

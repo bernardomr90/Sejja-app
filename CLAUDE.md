@@ -29,9 +29,10 @@ App da SEJJA, academia boutique de jiu-jitsu e yoga na Lagoa, Rio de Janeiro
 alunos). Sem as variáveis do Supabase, ele roda em **modo demonstração**
 (`src/lib/demo.ts`): entrada sem código com escolha de perfil (aluno ou
 professor; o professor da demonstração entra como `admin` e vê tudo, inclusive Acessos), tudo salvo no próprio aparelho e conteúdo de exemplo fictício em
-`src/data/demo-content.ts` (usado só nesse modo, nunca no banco). Os exemplos seguem o programa de
-16 semanas (uma aula por semana do ciclo atual, até hoje; conteúdo gravado nos Ciclos 1 e 2; dois bônus de exemplo) e têm versão (`DEMO_VERSION`): ao
-mudá-la, os aparelhos trocam os exemplos e mantêm o que foi criado neles. Em /conta há
+`src/data/demo-content.ts` (usado só nesse modo, nunca no banco). **Sem conteúdo técnico
+inventado:** diário, programa e bônus começam vazios para os professores gravarem; ficam só os
+nomes dos Fundamentos, a lista de acessos e a pesquisa mensal de exemplo. Os exemplos têm versão
+(`DEMO_VERSION`): ao mudá-la, os aparelhos trocam os exemplos e mantêm o que foi criado neles. Em /conta há
 "Recomeçar demonstração". Cada função de `src/lib/data.ts` escolhe entre Supabase e
 demonstração (`isDemo`); toda função nova precisa dos dois caminhos.
 O modo real abaixo já está pronto e só liga quando as variáveis forem cadastradas na Vercel.
@@ -56,24 +57,33 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   de edição; tipos em `src/data/types.ts`. Telas não têm dados fixos.
 - **Conteúdo nasce no app:** o professor registra a aula (um tema pode valer para vários
   dias e turmas), e cada posição nova entra na biblioteca do Método Raiz. Não carregar
-  posições ou aulas inventadas no banco.
+  posições ou aulas inventadas no banco. Única carga, a pedido dos sócios: os **nomes** dos
+  Fundamentos (Postura e base, Fuga de quadril, Levantada técnica, Rolamento, Queda para trás),
+  sem passos nem vídeo.
+- **Técnicas tem duas partes:** **Fundamentos** (posições básicas fixas para o aluno novo,
+  sempre abertas, em ordem; o professor edita e inclui novos; tabela `fundamentals`, RPC
+  `save_fundamental`) e **Do ciclo** (as posições das aulas do programa, do diário e dos bônus).
 - **Pesquisa de satisfação:** por aula (um toque: entendi bem / em parte / não entendi,
   com as posições confusas) e mensal da academia (NPS + perguntas abertas). Professores
   só veem agregados pelas views; o nome do aluno só aparece se ele autorizar contato.
   Comparação entre professores: só admin.
 - **Aviso aos alunos:** pelo WhatsApp da turma (botão com mensagem pronta), não por push.
-- **Programa gravado com antecedência, por ciclo:** cada ciclo de 16 semanas tem conteúdo
-  próprio por semana (explicação, posições e vídeos), que o professor grava antes, inclusive
-  para ciclos futuros ("Copiar do Ciclo N−1" reaproveita a mesma semana do ciclo anterior).
-  Tabelas `program_content`, `program_content_positions`, `program_content_videos` (chave
-  ciclo + semana); RPC `save_program_week`. Numeração: o ciclo que começou em 2/11/2026 é o
-  **Ciclo 2** (`programStartCycle`); o Ciclo 1 foi de 13/07 a 31/10/2026. A semana n do
-  ciclo c abre para os alunos na segunda-feira dela, às 06:00 do Rio, e fica aberta: ciclos
-  concluídos continuam disponíveis para consulta; os futuros ficam fechados. A regra está em
-  `program_week_open(c, n)` (schema.sql) e em `releaseOf` / `isReleased`
-  (`src/lib/program.ts`); as duas precisam bater. O RLS esconde do aluno as semanas fechadas
-  e as posições que só aparecem nelas. O Diário por data continua, para registrar o que
-  mudou em cada aula.
+- **Programa gravado com antecedência, por ciclo:** cada ciclo de 16 semanas tem **3 aulas por
+  semana**, gravadas antes pelo professor (título, explicação, posições e vídeos), inclusive para
+  ciclos futuros ("Copiar do Ciclo N−1" reaproveita a mesma aula do ciclo anterior):
+  **Aula 1** segunda e terça, **Aula 2** quarta e quinta, **Aula 3** sexta; sábado é Open Mat,
+  sem aula nova. Cada aula vale para todas as turmas dos seus dias (`programLessons` em
+  `src/data/program.ts`). Tabelas `program_lessons`, `program_lesson_positions`,
+  `program_lesson_videos` (chave ciclo + semana + aula); RPC `save_program_lesson`.
+  Numeração: o ciclo que começou em 2/11/2026 é o **Ciclo 2** (`programStartCycle`); o Ciclo 1
+  foi de 13/07 a 31/10/2026.
+- **Liberação de cada aula:** no fim do último dia dela, quando termina o último horário da
+  grade naquele dia (hoje: Aula 1 terça 21:00, Aula 2 quinta 21:00, Aula 3 sexta 20:30). O app
+  calcula (`lessonReleaseOf` em `src/lib/program.ts`) e grava em `release_at` ao salvar; o RLS
+  compara com `now()` e esconde do aluno as aulas fechadas e as posições que só aparecem nelas.
+  Mudança na grade vale para as aulas salvas depois. Depois de aberta, a aula fica aberta:
+  ciclos concluídos continuam para consulta; os futuros ficam fechados. O Diário por data
+  continua, para registrar o que mudou em cada aula.
 - **Posição bônus:** conteúdo extra, fora do programa, que o professor lança quando quiser
   (Aulas > Bônus), na hora ou programado para data e hora. Fica salvo para sempre; o mais
   recente aparece no Início como "Novo" por 7 dias. Antes de liberar, o aluno vê só
@@ -104,9 +114,9 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
 - `src/app/`: rotas `/entrar` (login), `/conta` (minha conta), `/` (Início), `/aulas` (diário e, em
   `?ver=programa`, o programa de 16 semanas do Método Raiz: `src/data/program.ts`, semana 01 de
   referência em 2/11/2026, sem pausa em recesso), `/aulas/ver?id=` (aula),
-  `/aulas/semana?c=&n=` (conteúdo gravado de uma semana de um ciclo, com cadeado até liberar;
-  sem `c`, o ciclo atual), `/aulas?ver=bonus` e `/aulas/bonus?id=` (posições bônus),
-  `/tecnicas` (biblioteca do Método Raiz), `/caderno` (anotações e favoritos),
+  `/aulas/semana?c=&n=` (as 3 aulas gravadas de uma semana de um ciclo, cada uma com cadeado até
+  liberar; sem `c`, o ciclo atual), `/aulas?ver=bonus` e `/aulas/bonus?id=` (posições bônus),
+  `/tecnicas` (biblioteca do Método Raiz: Fundamentos | Do ciclo), `/caderno` (anotações e favoritos),
   `/manual` (Manual do aluno: Código SEJJA, conduta, ética, regras do tatame e graduação;
   aba só para alunos; textos em `src/data/manual.ts`, preenchidos quando os sócios enviarem;
   faixas e graus da IBJJF em `src/data/graduation.ts`, desenhadas em `Belt.tsx`; só referência,

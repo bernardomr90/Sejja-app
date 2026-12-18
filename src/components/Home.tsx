@@ -13,6 +13,9 @@ import { academy } from "@/data/config";
 import { formatDayMonth, nowInRio, relativeDay, useToday } from "@/lib/dates";
 import { principleOfWeek, upcomingClasses } from "@/lib/schedule";
 import { programWeekOf } from "@/lib/program";
+import { programLessons } from "@/data/program";
+import { aulaOpen, releaseLabel } from "./ProgramWeekDetail";
+import { openLabel } from "./Program";
 
 export function Home() {
   const today = useToday();
@@ -22,6 +25,8 @@ export function Home() {
   const principleWord = principle.title.replace(/^Seja\s+/i, "").replace(/\.$/, "");
   const upcoming = upcomingClasses(today, nowInRio().time);
   const program = programWeekOf(today);
+  const opened = programLessons.filter((l) => aulaOpen(program.cycle, program.n, l.n)).map((l) => l.n);
+  const nextAula = programLessons.find((l) => !opened.includes(l.n));
 
   return (
     <>
@@ -46,6 +51,13 @@ export function Home() {
         <p className="eyebrow">{program.block}</p>
         <p className="mt-3 text-[26px] font-semibold leading-[1.1] tracking-[-0.02em]">{program.week.theme}</p>
         <p className="mt-2 text-[15px] leading-relaxed text-stone">{program.week.description}</p>
+        <p className="mt-4 text-[13px] text-muted">
+          {opened.length === programLessons.length
+            ? "As três aulas da semana estão abertas"
+            : opened.length > 0 && openLabel(opened)}
+          {opened.length > 0 && nextAula && " · "}
+          {nextAula && `Aula ${nextAula.n} libera ${releaseLabel(program.cycle, program.n, nextAula.n, today)}`}
+        </p>
         <Link
           href={`/aulas/semana?c=${program.cycle}&n=${program.n}`}
           className="mt-5 flex items-center justify-between border-t border-line pt-4 text-[14px] text-paper"

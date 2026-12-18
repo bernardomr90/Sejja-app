@@ -231,13 +231,25 @@ export interface ProgramWeek {
   highlight?: boolean;
 }
 
-/** Conteúdo gravado de uma semana de um ciclo do programa. */
-export interface ProgramContent {
+/** Aula gravada do programa: aula 1, 2 ou 3 de uma semana de um ciclo. */
+export interface ProgramLesson {
+  id: string;
   cycle: number;
   week: number;
+  aula: number;
+  title: string;
   summary: string;
+  /** Quando abre para os alunos (ISO com fuso), calculado da grade ao salvar. */
+  releaseAt: string;
   positions: Position[];
   videos: LessonVideo[];
+}
+
+/** Fundamento: posição básica fixa da biblioteca, sempre aberta. */
+export interface Fundamental {
+  position: Position;
+  ord: number;
+  videoUrl: string | null;
 }
 
 /** Posição bônus: conteúdo extra, liberado em releaseAt e salvo para sempre. */
