@@ -187,10 +187,11 @@ create table if not exists public.lesson_videos (
 );
 
 -- -----------------------------------------------------------------------------
--- Programa de 16 semanas do Método Raiz: conteúdo de cada ciclo, gravado com antecedência
+-- Programa de 16 semanas do Método Raiz: 3 aulas por semana, gravadas com antecedência
+-- Aula 1 = segunda e terça; Aula 2 = quarta e quinta; Aula 3 = sexta (sábado é Open Mat).
 -- -----------------------------------------------------------------------------
 
--- Versão anterior (conteúdo por semana, sem ciclo): nunca usada; removida só se vazia.
+-- Versões anteriores (conteúdo por semana): nunca usadas; removidas só se vazias.
 do $$
 declare v_used boolean;
 begin
@@ -202,47 +203,84 @@ begin
       drop table if exists public.program_week_videos, public.program_week_positions, public.program_weeks;
     end if;
   end if;
+  if to_regclass('public.program_content') is not null then
+    execute 'select exists (select 1 from public.program_content)' into v_used;
+    if not v_used then
+      drop policy if exists member_read on public.positions;
+      drop table if exists public.program_content_videos, public.program_content_positions, public.program_content;
+    end if;
+  end if;
 end $$;
+drop function if exists public.program_week_open(int) cascade;
+drop function if exists public.program_week_open(int, int) cascade;
+drop function if exists public.save_program_week(jsonb);
 
--- Uma linha por semana de cada ciclo. O ciclo que começou em 2/11/2026 é o Ciclo 2.
-create table if not exists public.program_content (
+-- Uma linha por aula gravada. O ciclo que começou em 2/11/2026 é o Ciclo 2.
+-- release_at: fim do último horário da grade no último dia da aula (calculado pelo app,
+-- src/lib/program.ts, lessonReleaseOf). Depois disso a aula fica aberta para sempre.
+create table if not exists public.program_lessons (
+  id         uuid primary key default gen_random_uuid(),
   cycle      int not null check (cycle >= 1),
   week       int not null check (week between 1 and 16),
+  aula       int not null check (aula between 1 and 3),
+  title      text not null default '',
   summary    text not null default '',
+  release_at timestamptz not null,
   updated_by uuid references public.profiles (id) on delete set null default auth.uid(),
   updated_at timestamptz not null default now(),
-  primary key (cycle, week)
+  unique (cycle, week, aula)
 );
 
-create table if not exists public.program_content_positions (
-  cycle       int not null,
-  week        int not null,
+create table if not exists public.program_lesson_positions (
+  lesson_id   uuid not null references public.program_lessons (id) on delete cascade,
   position_id uuid not null references public.positions (id) on delete cascade,
   ord         int not null default 0,
-  primary key (cycle, week, position_id),
-  foreign key (cycle, week) references public.program_content (cycle, week) on delete cascade
+  primary key (lesson_id, position_id)
 );
 
-create table if not exists public.program_content_videos (
+create table if not exists public.program_lesson_videos (
   id          uuid primary key default gen_random_uuid(),
-  cycle       int not null,
-  week        int not null,
+  lesson_id   uuid not null references public.program_lessons (id) on delete cascade,
   title       text not null,
   url         text not null check (url ~* '^https://(www\.)?(youtube\.com|youtu\.be|m\.youtube\.com)/'),
   position_id uuid references public.positions (id) on delete set null,
-  ord         int not null default 0,
-  foreign key (cycle, week) references public.program_content (cycle, week) on delete cascade
+  ord         int not null default 0
 );
 
--- A semana n do ciclo c abre para os alunos na segunda-feira dela, às 06:00 (primeira
--- turma da semana), horário do Rio, e fica aberta depois. Ciclos concluídos continuam
--- abertos para consulta. Mesma regra de src/lib/program.ts (releaseOf).
-drop function if exists public.program_week_open(int) cascade;
-create or replace function public.program_week_open(c int, n int) returns boolean
-language sql stable as $$
-  select (now() at time zone 'America/Sao_Paulo')
-         >= (date '2026-11-02' + ((c - 2) * 16 + (n - 1)) * 7) + time '06:00'
+-- A aula do programa já abriu? (usada pelas políticas)
+create or replace function public.program_lesson_open(l uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.program_lessons where id = l and release_at <= now())
 $$;
+
+-- -----------------------------------------------------------------------------
+-- Fundamentos: posições básicas, sempre abertas (Técnicas > Fundamentos)
+-- -----------------------------------------------------------------------------
+
+create table if not exists public.fundamentals (
+  position_id uuid primary key references public.positions (id) on delete cascade,
+  ord         int not null default 0,
+  video_url   text check (video_url is null or video_url ~* '^https://(www\.)?(youtube\.com|youtu\.be|m\.youtube\.com)/')
+);
+
+-- Carga inicial pedida pelos sócios: só os nomes. O passo a passo e o vídeo são
+-- preenchidos pelos professores no app.
+do $$
+declare
+  v_name text;
+  v_ord  int := 0;
+  v_pid  uuid;
+begin
+  foreach v_name in array array['Postura e base', 'Fuga de quadril', 'Levantada técnica', 'Rolamento', 'Queda para trás'] loop
+    select id into v_pid from public.positions where lower(name) = lower(v_name) limit 1;
+    if v_pid is null then
+      insert into public.positions (name, category) values (v_name, 'Base') returning id into v_pid;
+    end if;
+    insert into public.fundamentals (position_id, ord) values (v_pid, v_ord) on conflict do nothing;
+    v_ord := v_ord + 1;
+    v_pid := null;
+  end loop;
+end $$;
 
 -- -----------------------------------------------------------------------------
 -- Posição bônus: conteúdo extra, lançado quando o professor quiser
@@ -457,33 +495,35 @@ begin
   return v_id;
 end $$;
 
--- Grava o conteúdo de uma semana de um ciclo (professores).
--- p = { cycle, week, summary, positions: [{id} | {name, category, steps[], common_mistakes[]}],
---       videos: [{title, url, position_index?}] }
-drop function if exists public.save_program_week(jsonb);
-create or replace function public.save_program_week(p jsonb)
-returns void
+-- Grava uma aula do programa (professores). Devolve o id.
+-- p = { cycle, week, aula, title, summary, release_at,
+--       positions: [{id} | {name, category, steps[], common_mistakes[]}], videos: [{title, url, position_index?}] }
+create or replace function public.save_program_lesson(p jsonb)
+returns uuid
 language plpgsql security invoker set search_path = public
 as $$
 declare
-  v_cycle int := (p->>'cycle')::int;
-  v_week  int := (p->>'week')::int;
-  v_pos   jsonb;
-  v_pid   uuid;
-  v_pids  uuid[] := '{}';
-  v_ord   int := 0;
-  v_vid   jsonb;
+  v_id   uuid;
+  v_pos  jsonb;
+  v_pid  uuid;
+  v_pids uuid[] := '{}';
+  v_ord  int := 0;
+  v_vid  jsonb;
 begin
   if not public.is_staff() then
     raise exception 'not_allowed' using errcode = '42501';
   end if;
 
-  insert into public.program_content (cycle, week, summary)
-  values (v_cycle, v_week, coalesce(p->>'summary', ''))
-  on conflict (cycle, week) do update set summary = excluded.summary, updated_by = auth.uid(), updated_at = now();
+  insert into public.program_lessons (cycle, week, aula, title, summary, release_at)
+  values ((p->>'cycle')::int, (p->>'week')::int, (p->>'aula')::int,
+          coalesce(p->>'title', ''), coalesce(p->>'summary', ''), (p->>'release_at')::timestamptz)
+  on conflict (cycle, week, aula) do update
+    set title = excluded.title, summary = excluded.summary, release_at = excluded.release_at,
+        updated_by = auth.uid(), updated_at = now()
+  returning id into v_id;
 
-  delete from public.program_content_positions where cycle = v_cycle and week = v_week;
-  delete from public.program_content_videos    where cycle = v_cycle and week = v_week;
+  delete from public.program_lesson_positions where lesson_id = v_id;
+  delete from public.program_lesson_videos    where lesson_id = v_id;
 
   for v_pos in select * from jsonb_array_elements(coalesce(p->'positions', '[]')) loop
     if v_pos ? 'id' and nullif(v_pos->>'id', '') is not null then
@@ -499,17 +539,17 @@ begin
       returning id into v_pid;
     end if;
     v_pids := v_pids || v_pid;
-    insert into public.program_content_positions (cycle, week, position_id, ord)
-    values (v_cycle, v_week, v_pid, v_ord) on conflict do nothing;
+    insert into public.program_lesson_positions (lesson_id, position_id, ord)
+    values (v_id, v_pid, v_ord) on conflict do nothing;
     v_ord := v_ord + 1;
   end loop;
 
   v_ord := 0;
   for v_vid in select * from jsonb_array_elements(coalesce(p->'videos', '[]')) loop
-    insert into public.program_content_videos (cycle, week, title, url, position_id, ord)
+    insert into public.program_lesson_videos (lesson_id, title, url, position_id, ord)
     values (
-      v_cycle, v_week,
-      coalesce(nullif(trim(v_vid->>'title'), ''), 'Vídeo da semana'),
+      v_id,
+      coalesce(nullif(trim(v_vid->>'title'), ''), 'Vídeo da aula'),
       v_vid->>'url',
       case when v_vid ? 'position_index' and v_vid->>'position_index' is not null
            then v_pids[(v_vid->>'position_index')::int + 1] end,
@@ -517,6 +557,42 @@ begin
     );
     v_ord := v_ord + 1;
   end loop;
+
+  return v_id;
+end $$;
+
+-- Cria ou edita um fundamento (professores). Devolve o id da posição.
+-- p = { position_id?, name, category, steps[], common_mistakes[], video_url?, ord? }
+create or replace function public.save_fundamental(p jsonb)
+returns uuid
+language plpgsql security invoker set search_path = public
+as $$
+declare
+  v_pid uuid := nullif(p->>'position_id', '')::uuid;
+begin
+  if not public.is_staff() then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+  if v_pid is null then
+    insert into public.positions (name, category, steps, common_mistakes)
+    values (
+      trim(p->>'name'), p->>'category',
+      coalesce(array(select jsonb_array_elements_text(p->'steps')), '{}'),
+      coalesce(array(select jsonb_array_elements_text(p->'common_mistakes')), '{}')
+    )
+    returning id into v_pid;
+  else
+    update public.positions
+       set name = trim(p->>'name'), category = p->>'category',
+           steps = coalesce(array(select jsonb_array_elements_text(p->'steps')), '{}'),
+           common_mistakes = coalesce(array(select jsonb_array_elements_text(p->'common_mistakes')), '{}')
+     where id = v_pid;
+    if not found then raise exception 'position_not_found'; end if;
+  end if;
+  insert into public.fundamentals (position_id, ord, video_url)
+  values (v_pid, coalesce((p->>'ord')::int, (select coalesce(max(ord) + 1, 0) from public.fundamentals)), nullif(p->>'video_url', ''))
+  on conflict (position_id) do update set video_url = excluded.video_url;
+  return v_pid;
 end $$;
 
 -- Grava um bônus (professores). Devolve o id.
@@ -605,9 +681,10 @@ alter table public.questions        enable row level security;
 alter table public.lesson_feedback  enable row level security;
 alter table public.surveys          enable row level security;
 alter table public.survey_responses enable row level security;
-alter table public.program_content           enable row level security;
-alter table public.program_content_positions enable row level security;
-alter table public.program_content_videos    enable row level security;
+alter table public.program_lessons          enable row level security;
+alter table public.program_lesson_positions enable row level security;
+alter table public.program_lesson_videos    enable row level security;
+alter table public.fundamentals             enable row level security;
 alter table public.bonuses         enable row level security;
 alter table public.bonus_positions enable row level security;
 alter table public.bonus_videos    enable row level security;
@@ -628,13 +705,14 @@ create policy own_or_staff on public.profiles for select to authenticated
   using (id = auth.uid() or public.is_staff());
 
 -- Conteúdo das aulas: membros leem; professores escrevem.
--- Posições: o aluno só vê as que já apareceram numa aula do diário, numa semana do
--- programa já aberta ou num bônus já liberado. As das semanas futuras ficam ocultas até a liberação.
+-- Posições: o aluno vê os fundamentos e as que já apareceram numa aula do diário, numa
+-- aula do programa já aberta ou num bônus já liberado. As das semanas futuras ficam ocultas até a liberação.
 create policy member_read on public.positions for select to authenticated using (
   public.is_staff() or (public.is_member() and (
     exists (select 1 from public.lesson_positions lp where lp.position_id = positions.id)
-    or exists (select 1 from public.program_content_positions pp
-               where pp.position_id = positions.id and public.program_week_open(pp.cycle, pp.week))
+    or exists (select 1 from public.fundamentals f where f.position_id = positions.id)
+    or exists (select 1 from public.program_lesson_positions pp
+               where pp.position_id = positions.id and public.program_lesson_open(pp.lesson_id))
     or exists (select 1 from public.bonus_positions bp
                where bp.position_id = positions.id and public.bonus_open(bp.bonus_id))
   ))
@@ -650,16 +728,20 @@ create policy staff_write on public.lesson_sessions  for all to authenticated us
 create policy staff_write on public.lesson_positions for all to authenticated using (public.is_staff()) with check (public.is_staff());
 create policy staff_write on public.lesson_videos    for all to authenticated using (public.is_staff()) with check (public.is_staff());
 
--- Programa: professores veem e editam tudo; alunos leem só as semanas já abertas.
-create policy read_open on public.program_content           for select to authenticated
-  using (public.is_staff() or (public.is_member() and public.program_week_open(cycle, week)));
-create policy read_open on public.program_content_positions for select to authenticated
-  using (public.is_staff() or (public.is_member() and public.program_week_open(cycle, week)));
-create policy read_open on public.program_content_videos    for select to authenticated
-  using (public.is_staff() or (public.is_member() and public.program_week_open(cycle, week)));
-create policy staff_write on public.program_content           for all to authenticated using (public.is_staff()) with check (public.is_staff());
-create policy staff_write on public.program_content_positions for all to authenticated using (public.is_staff()) with check (public.is_staff());
-create policy staff_write on public.program_content_videos    for all to authenticated using (public.is_staff()) with check (public.is_staff());
+-- Programa: professores veem e editam tudo; alunos leem só as aulas já abertas.
+create policy read_open on public.program_lessons for select to authenticated
+  using (public.is_staff() or (public.is_member() and release_at <= now()));
+create policy read_open on public.program_lesson_positions for select to authenticated
+  using (public.is_staff() or (public.is_member() and public.program_lesson_open(lesson_id)));
+create policy read_open on public.program_lesson_videos for select to authenticated
+  using (public.is_staff() or (public.is_member() and public.program_lesson_open(lesson_id)));
+create policy staff_write on public.program_lessons          for all to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy staff_write on public.program_lesson_positions for all to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy staff_write on public.program_lesson_videos    for all to authenticated using (public.is_staff()) with check (public.is_staff());
+
+-- Fundamentos: todos os membros leem; professores editam.
+create policy member_read on public.fundamentals for select to authenticated using (public.is_member());
+create policy staff_write on public.fundamentals for all to authenticated using (public.is_staff()) with check (public.is_staff());
 
 -- Bônus: professores veem e editam tudo; alunos leem só os já liberados.
 create policy read_open on public.bonuses for select to authenticated
@@ -701,7 +783,7 @@ revoke execute on all functions in schema public from anon, public;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant execute on function public.me(), public.access_list(), public.current_survey(), public.save_lesson(jsonb),
-  public.save_program_week(jsonb), public.program_week_open(int, int),
+  public.save_program_lesson(jsonb), public.program_lesson_open(uuid), public.save_fundamental(jsonb),
   public.save_bonus(jsonb), public.bonus_open(uuid),
   public.app_role(), public.is_member(), public.is_staff(), public.is_admin() to authenticated;
 -- Os gatilhos de auth.users rodam como o serviço de autenticação.

@@ -4,23 +4,24 @@
 // (localStorage), começando com o conteúdo de exemplo de src/data/demo-content.ts.
 // Mesmas operações de src/lib/data.ts, para as telas não mudarem.
 
-import { DEMO_VERSION, demoSeed, type DemoDb } from "@/data/demo-content";
+import { DEMO_VERSION, demoSeed, type DemoDb, type DemoProgramLesson } from "@/data/demo-content";
 import type {
   AccessEntry,
   Bonus,
+  Fundamental,
   Lesson,
   LessonFeedback,
   MonthlySurvey,
   Position,
-  ProgramContent,
+  ProgramLesson,
   Question,
   Role,
   Session,
   StudentNote,
 } from "@/data/types";
-import type { BonusDraft, LessonDraft, ProgramWeekDraft, SurveyDashboard } from "./data";
+import type { BonusDraft, FundamentalDraft, LessonDraft, ProgramLessonDraft, SurveyDashboard } from "./data";
 import { nowInRio } from "./dates";
-import { contentKey, isReleased } from "./program";
+import { lessonKey, lessonReleaseOf } from "./program";
 import { programStartCycle } from "@/data/program";
 import { youTubeId } from "./youtube";
 
@@ -41,34 +42,68 @@ const OLD_CLASSES: Record<string, string> = {
   "SEJJA Open": "Open Mat",
 };
 
+/** Posição criada no aparelho (id("p"): "p-<data em base 36>-<5 letras>"), não um exemplo. */
+function createdHere(positionId: string): boolean {
+  const m = /^p-([0-9a-z]{8})-([0-9a-z]{5})$/.exec(positionId);
+  if (!m) return false;
+  const t = parseInt(m[1], 36);
+  return t > 1.6e12 && t < 2.5e12;
+}
+
+// Bônus de exemplo das versões anteriores.
+const OLD_SAMPLE_BONUSES = new Set(["b-ezequiel", "b-berimbolo"]);
+
+type OldDb = Omit<DemoDb, "program" | "fundamentals"> & {
+  program?: Record<string, { summary: string; positionIds: string[]; videos: DemoProgramLesson["videos"] } & Partial<DemoProgramLesson>>;
+  fundamentals?: DemoDb["fundamentals"];
+};
+
 /**
- * Exemplos de uma versão anterior: troca pelos exemplos novos e mantém o que foi criado
- * no aparelho (aulas, posições usadas por elas, anotações, favoritos, dúvidas, pesquisas,
- * respostas e acessos).
+ * Exemplos de uma versão anterior: saem, e fica o que foi criado no aparelho (aulas do
+ * diário, bônus, aulas do programa, as posições usadas por eles, anotações, favoritos,
+ * dúvidas, pesquisas, respostas e acessos).
  */
-function migrate(old: DemoDb): DemoDb {
-  const db = demoSeed(nowInRio().date, nowInRio().time);
+function migrate(old: OldDb): DemoDb {
+  const db = demoSeed(nowInRio().date);
+  const version = old.version ?? 1;
   const mine = (old.lessons ?? []).filter((l) => l.createdBy);
   const keep = new Set(mine.map((l) => l.id));
   for (const l of mine) for (const s of l.sessions) s.className = OLD_CLASSES[s.className] ?? s.className;
 
-  // Programa gravado no aparelho continua valendo. Na versão 3 era só por semana: vira o
-  // ciclo em que ela foi gravada (o Ciclo 2), e os exemplos dos outros ciclos entram.
-  const program =
-    old.program && (old.version ?? 1) >= 4
-      ? old.program
-      : old.program
-        ? { ...db.program, ...Object.fromEntries(Object.entries(old.program).map(([n, w]) => [contentKey(programStartCycle, Number(n)), w])) }
-        : db.program;
-  // Bônus gravados no aparelho (a partir da versão 5) continuam; antes disso, os exemplos.
-  const bonuses = old.bonuses ?? db.bonuses;
+  // Programa. A partir da versão 6, aulas ("c-n-a"): continua como está. Antes, conteúdo
+  // único por semana ("c-n"; na versão 3, só "n", do Ciclo 2): fica só o que foi gravado
+  // no aparelho (com vídeo ou posição criada nele), como a Aula 1 da semana.
+  const program: DemoDb["program"] = {};
+  for (const [key, w] of Object.entries(old.program ?? {})) {
+    if (version >= 6) {
+      program[key] = w as DemoProgramLesson;
+      continue;
+    }
+    if (!w.videos?.length && !w.positionIds?.some(createdHere)) continue;
+    const parts = key.split("-").map(Number);
+    const [cycle, week] = parts.length === 1 ? [programStartCycle, parts[0]] : parts;
+    program[lessonKey(cycle, week, 1)] = {
+      id: id("pl"),
+      title: "",
+      summary: w.summary ?? "",
+      releaseAt: lessonReleaseOf(cycle, week, 1).iso,
+      positionIds: w.positionIds ?? [],
+      videos: w.videos ?? [],
+    };
+  }
+  const bonuses = (old.bonuses ?? []).filter((b) => !OLD_SAMPLE_BONUSES.has(b.id));
+  const fundamentals = version >= 6 && old.fundamentals ? old.fundamentals : db.fundamentals;
+
   const used = new Set([
     ...mine.flatMap((l) => l.positionIds),
     ...Object.values(program).flatMap((w) => w.positionIds),
     ...bonuses.flatMap((b) => b.positionIds),
+    ...fundamentals.map((f) => f.positionId),
   ]);
   const seedIds = new Set(db.positions.map((p) => p.id));
   const extraPositions = (old.positions ?? []).filter((p) => used.has(p.id) && !seedIds.has(p.id));
+  // Fundamentos já editados no aparelho mantêm o que foi preenchido.
+  const positions = db.positions.map((p) => (old.positions ?? []).find((o) => o.id === p.id) ?? p);
 
   const notes: DemoDb["notes"] = {};
   for (const [user, byLesson] of Object.entries(old.notes ?? {})) {
@@ -85,14 +120,15 @@ function migrate(old: DemoDb): DemoDb {
 
   return {
     ...db,
-    positions: [...db.positions, ...extraPositions],
+    positions: [...positions, ...extraPositions],
     program,
+    fundamentals,
     bonuses,
-    lessons: [...db.lessons, ...mine],
+    lessons: mine,
     notes,
     favorites,
-    questions: [...db.questions, ...(old.questions ?? []).filter((q) => keep.has(q.lessonId))],
-    feedback: [...db.feedback, ...(old.feedback ?? []).filter((f) => keep.has(f.lessonId))],
+    questions: (old.questions ?? []).filter((q) => keep.has(q.lessonId)),
+    feedback: (old.feedback ?? []).filter((f) => keep.has(f.lessonId)),
     surveyResponses: [...db.surveyResponses, ...(old.surveyResponses ?? []).filter((r) => !seedUsers.has(r.userId))],
     access: [...db.access, ...(old.access ?? []).filter((a) => !seedUsers.has(a.email))],
   };
@@ -104,14 +140,14 @@ function load(): DemoDb {
     try {
       const db = JSON.parse(raw) as DemoDb;
       if ((db.version ?? 1) >= DEMO_VERSION) return db;
-      const migrated = migrate(db);
+      const migrated = migrate(db as unknown as OldDb);
       save(migrated);
       return migrated;
     } catch {
       /* recomeça abaixo */
     }
   }
-  const db = demoSeed(nowInRio().date, nowInRio().time);
+  const db = demoSeed(nowInRio().date);
   save(db);
   return db;
 }
@@ -213,44 +249,57 @@ export function demoLessons(): Lesson[] {
   }));
 }
 
-/** Chaves "ciclo-semana" que o usuário pode ver: professores todas; alunos só as já abertas. */
-function visibleWeeks(db: DemoDb, user: Session | null): string[] {
-  const now = nowInRio();
-  return Object.keys(db.program).filter((k) => {
-    const [c, n] = k.split("-").map(Number);
-    return (user && staff(user)) || isReleased(c, n, now);
-  });
+const isOpen = (releaseAt: string) => Date.now() >= Date.parse(releaseAt);
+
+/** Chaves "ciclo-semana-aula" que o usuário pode ver: professores todas; alunos só as abertas. */
+function visibleProgram(db: DemoDb, user: Session | null): string[] {
+  return Object.keys(db.program).filter((k) => (user && staff(user)) || isOpen(db.program[k].releaseAt));
 }
 
 export function demoPositions(): Position[] {
   const db = load();
   const user = getDemoSession();
   let list = db.positions;
-  // Como o RLS do banco: o aluno só vê posições de aulas do diário ou de semanas abertas.
+  // Como o RLS do banco: o aluno vê os fundamentos e as posições de aulas do diário, de
+  // aulas do programa já abertas e de bônus já liberados.
   if (!user || !staff(user)) {
     const ok = new Set([
+      ...db.fundamentals.map((f) => f.positionId),
       ...db.lessons.flatMap((l) => l.positionIds),
-      ...visibleWeeks(db, user).flatMap((k) => db.program[k].positionIds),
-      ...db.bonuses.filter((b) => Date.now() >= Date.parse(b.releaseAt)).flatMap((b) => b.positionIds),
+      ...visibleProgram(db, user).flatMap((k) => db.program[k].positionIds),
+      ...db.bonuses.filter((b) => isOpen(b.releaseAt)).flatMap((b) => b.positionIds),
     ]);
     list = list.filter((p) => ok.has(p.id));
   }
   return [...list].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
-export function demoProgram(): Record<string, ProgramContent> {
+export function demoProgramLessons(): Record<string, ProgramLesson> {
   const db = load();
   const byId = Object.fromEntries(db.positions.map((p) => [p.id, p]));
   return Object.fromEntries(
-    visibleWeeks(db, getDemoSession()).map((k) => {
-      const w = db.program[k];
-      const [cycle, week] = k.split("-").map(Number);
-      return [k, { cycle, week, summary: w.summary, positions: w.positionIds.map((pid) => byId[pid]).filter(Boolean), videos: w.videos }];
+    visibleProgram(db, getDemoSession()).map((k) => {
+      const l = db.program[k];
+      const [cycle, week, aula] = k.split("-").map(Number);
+      return [
+        k,
+        {
+          id: l.id,
+          cycle,
+          week,
+          aula,
+          title: l.title,
+          summary: l.summary,
+          releaseAt: l.releaseAt,
+          positions: l.positionIds.map((pid) => byId[pid]).filter(Boolean),
+          videos: l.videos,
+        },
+      ];
     }),
   );
 }
 
-export function demoSaveProgramWeek(draft: ProgramWeekDraft) {
+export function demoSaveProgramLesson(draft: ProgramLessonDraft, releaseAt: string) {
   if (!staff(me())) throw new Error("Você não tem permissão para esta ação.");
   update((db) => {
     const positionIds = draft.positions.map((p) => {
@@ -259,8 +308,12 @@ export function demoSaveProgramWeek(draft: ProgramWeekDraft) {
       db.positions.push(created);
       return created.id;
     });
-    db.program[contentKey(draft.cycle, draft.week)] = {
+    const key = lessonKey(draft.cycle, draft.week, draft.aula);
+    db.program[key] = {
+      id: db.program[key]?.id ?? id("pl"),
+      title: draft.title,
       summary: draft.summary,
+      releaseAt,
       positionIds: [...new Set(positionIds)],
       videos: draft.videos.map((v) => ({
         id: id("v"),
@@ -269,6 +322,34 @@ export function demoSaveProgramWeek(draft: ProgramWeekDraft) {
         positionId: v.positionIndex !== undefined ? positionIds[v.positionIndex] : undefined,
       })),
     };
+  });
+}
+
+export function demoFundamentals(): Fundamental[] {
+  const db = load();
+  const byId = Object.fromEntries(db.positions.map((p) => [p.id, p]));
+  return [...db.fundamentals]
+    .sort((a, b) => a.ord - b.ord)
+    .filter((f) => byId[f.positionId])
+    .map((f) => ({ position: byId[f.positionId], ord: f.ord, videoUrl: f.videoUrl }));
+}
+
+export function demoSaveFundamental(draft: FundamentalDraft, videoUrl: string | null) {
+  if (!staff(me())) throw new Error("Você não tem permissão para esta ação.");
+  update((db) => {
+    const fields = { name: draft.name.trim(), category: draft.category, steps: draft.steps, commonMistakes: draft.commonMistakes };
+    const existing = draft.positionId ? db.positions.find((p) => p.id === draft.positionId) : undefined;
+    let positionId: string;
+    if (existing) {
+      Object.assign(existing, fields);
+      positionId = existing.id;
+    } else {
+      positionId = id("p");
+      db.positions.push({ id: positionId, ...fields });
+    }
+    const f = db.fundamentals.find((x) => x.positionId === positionId);
+    if (f) f.videoUrl = videoUrl;
+    else db.fundamentals.push({ positionId, ord: Math.max(-1, ...db.fundamentals.map((x) => x.ord)) + 1, videoUrl });
   });
 }
 

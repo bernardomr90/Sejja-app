@@ -1,6 +1,7 @@
-import { programBlocks, programReleaseTime, programStart, programStartCycle } from "@/data/program";
+import { programBlocks, programFallbackRelease, programLessons, programStart, programStartCycle } from "@/data/program";
 import type { IsoDate, ProgramWeek } from "@/data/types";
 import { addDays, parseIso, weekStart } from "./dates";
+import { slotsOn } from "./schedule";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export const CYCLE_WEEKS = 16;
@@ -39,19 +40,31 @@ export function cycleWeeks(cycle: number): DatedWeek[] {
   return Array.from({ length: CYCLE_WEEKS }, (_, i) => dated((cycle - programStartCycle) * CYCLE_WEEKS + i));
 }
 
-/**
- * Quando a semana n de um ciclo abre para os alunos: na segunda-feira dela, às
- * programReleaseTime, horário do Rio. Depois de aberta, fica aberta (ciclos concluídos
- * continuam disponíveis para consulta).
- * Precisa bater com program_week_open em supabase/schema.sql.
- */
-export function releaseOf(cycle: number, n: number): { date: IsoDate; time: string } {
-  return { date: dated((cycle - programStartCycle) * CYCLE_WEEKS + n - 1).start, time: programReleaseTime };
+export type AulaNumber = (typeof programLessons)[number]["n"];
+export const AULAS: AulaNumber[] = programLessons.map((l) => l.n);
+
+/** Dias (datas) da aula a de uma semana de um ciclo. */
+export function lessonDates(cycle: number, week: number, aula: number): IsoDate[] {
+  const start = dated((cycle - programStartCycle) * CYCLE_WEEKS + week - 1).start;
+  const def = programLessons.find((l) => l.n === aula) ?? programLessons[0];
+  return def.days.map((d) => addDays(start, d - 1));
 }
 
-export function isReleased(cycle: number, n: number, now: { date: IsoDate; time: string }): boolean {
-  const r = releaseOf(cycle, n);
-  return now.date > r.date || (now.date === r.date && now.time >= r.time);
+/**
+ * Quando a aula abre para os alunos: no último dia dela, quando termina o último horário
+ * da grade naquele dia (horário do Rio). Depois de aberta, fica aberta.
+ * O app grava esse horário em program_lessons.release_at ao salvar a aula.
+ */
+export function lessonReleaseOf(cycle: number, week: number, aula: number): { date: IsoDate; time: string; iso: string } {
+  const dates = lessonDates(cycle, week, aula);
+  const date = dates[dates.length - 1];
+  const ends = slotsOn(date).map((s) => s.end).sort();
+  const time = ends[ends.length - 1] ?? programFallbackRelease;
+  return { date, time, iso: `${date}T${time}:00-03:00` };
+}
+
+export function isLessonReleased(cycle: number, week: number, aula: number, now = Date.now()): boolean {
+  return now >= Date.parse(lessonReleaseOf(cycle, week, aula).iso);
 }
 
 export type CycleStatus = "concluído" | "em curso" | "próximo";
@@ -64,5 +77,5 @@ export function cycleStatus(cycle: number, today: IsoDate): CycleStatus {
   return "em curso";
 }
 
-/** Chave do conteúdo de uma semana de um ciclo: "3-8". */
-export const contentKey = (cycle: number, n: number) => `${cycle}-${n}`;
+/** Chave de uma aula do programa: ciclo, semana e aula ("3-8-2"). */
+export const lessonKey = (cycle: number, week: number, aula: number) => `${cycle}-${week}-${aula}`;

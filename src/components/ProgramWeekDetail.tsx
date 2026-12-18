@@ -7,36 +7,48 @@ import { useSession } from "./AuthProvider";
 import { PageHeader, SectionTitle } from "./PageHeader";
 import { PositionDetail } from "./PositionDetail";
 import { ProgramWeekForm } from "./ProgramWeekForm";
-import { Empty, ErrorBox, Loading } from "./States";
+import { ErrorBox, Loading } from "./States";
 import { VideoBlock } from "./VideoBlock";
-import { isStaff } from "@/data/types";
-import { formatShortDate, nowInRio, useToday } from "@/lib/dates";
-import { hasContent, useLessonEntries, useProgramContent } from "@/lib/data";
+import { programLessons } from "@/data/program";
+import { isStaff, type ProgramLesson } from "@/data/types";
+import { formatShortDate, parseIso, useToday } from "@/lib/dates";
+import { isProgramLessonOpen, useLessonEntries, useProgramLessons } from "@/lib/data";
 import { lessonHref } from "@/lib/positions";
-import { CYCLE_WEEKS, contentKey, cycleWeeks, isReleased, programWeekOf, releaseOf } from "@/lib/program";
+import { CYCLE_WEEKS, cycleWeeks, lessonKey, lessonReleaseOf, programWeekOf } from "@/lib/program";
 
 const pad = (n: number) => String(n).padStart(2, "0");
+const shortWeekday = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "short" }).format(parseIso(iso)).replace(".", "");
 
-/** Libera em 21/12, às 06:00 (com o ano, se não for o ano corrente). */
-export function releaseLabel(cycle: number, n: number, today?: string) {
-  const r = releaseOf(cycle, n);
+/** "ter, 15/12, às 21:00" (com o ano, se não for o ano corrente). */
+export function releaseLabel(cycle: number, week: number, aula: number, today?: string) {
+  const r = lessonReleaseOf(cycle, week, aula);
   const year = r.date.slice(0, 4);
   const withYear = today && today.slice(0, 4) !== year ? `/${year}` : "";
-  return `${formatShortDate(r.date)}${withYear}, às ${r.time}`;
+  return `${shortWeekday(r.date)}, ${formatShortDate(r.date)}${withYear}, às ${r.time}`;
 }
+
+/** A aula já abriu? Gravada: vale o horário gravado; sem gravação: a regra da grade. */
+export function aulaOpen(cycle: number, week: number, aula: number, lesson?: ProgramLesson, now = Date.now()) {
+  return lesson ? isProgramLessonOpen(lesson, now) : now >= Date.parse(lessonReleaseOf(cycle, week, aula).iso);
+}
+
+/** Aula gravada com algum conteúdo. */
+export const hasLessonContent = (l?: ProgramLesson) =>
+  !!l && (!!l.title.trim() || !!l.summary.trim() || l.positions.length > 0 || l.videos.length > 0);
 
 /** Link da página de uma semana de um ciclo. */
 export const weekHref = (cycle: number, n: number) => `/aulas/semana?c=${cycle}&n=${n}`;
 
-/** Uma semana de um ciclo do programa: o conteúdo gravado (aberto aos alunos a partir da liberação). */
+/** Uma semana de um ciclo do programa: as 3 aulas gravadas, cada uma aberta no fim do seu último dia. */
 export function ProgramWeekDetail() {
   const params = useSearchParams();
   const n = Number(params.get("n"));
   const today = useToday();
   const user = useSession();
-  const program = useProgramContent();
+  const program = useProgramLessons();
   const { entries } = useLessonEntries();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<number | null>(null);
 
   const current = today ? programWeekOf(today) : null;
   // Sem ?c=, o ciclo atual.
@@ -46,7 +58,7 @@ export function ProgramWeekDetail() {
   // A semana n daquele ciclo, com as datas.
   const dated = current && valid && cycle ? cycleWeeks(cycle)[n - 1] : null;
 
-  // Aulas do diário dadas nesta semana do ciclo atual.
+  // Aulas do diário dadas nesta semana.
   const lessons = useMemo(() => {
     if (!dated) return [];
     const seen = new Set<string>();
@@ -72,11 +84,8 @@ export function ProgramWeekDetail() {
 
   const staff = isStaff(user);
   const c = dated.cycle;
-  const released = isReleased(c, n, nowInRio());
-  const content = program.data?.[contentKey(c, n)];
-  const previous = program.data?.[contentKey(c - 1, n)];
-  const positionName = Object.fromEntries((content?.positions ?? []).map((p) => [p.id, p.name]));
   const isCurrent = dated.start === current!.start;
+  const now = Date.now();
 
   return (
     <>
@@ -86,75 +95,90 @@ export function ProgramWeekDetail() {
         subtitle={dated.week.description}
       />
 
-      <p className="-mt-4 mb-8 text-[13px] text-muted">
+      <p className="-mt-4 mb-2 text-[13px] text-muted">
         {isCurrent ? "Esta semana" : "Semana"}: {formatShortDate(dated.start)} a {formatShortDate(dated.end)}/{dated.end.slice(0, 4)}
       </p>
+      <p className="mb-6 text-[13px] leading-relaxed text-muted">
+        Três aulas por semana. Cada uma abre no fim do último dia em que é dada. Sábado é Open Mat.
+      </p>
 
-      {!released && !staff ? (
-        <div className="rounded-2xl border border-line p-6 text-center">
-          <LockIcon />
-          <p className="mt-3 text-[15px] font-medium">Conteúdo fechado</p>
-          <p className="mt-1.5 text-[14px] leading-relaxed text-stone">
-            Libera em {releaseLabel(c, n, today)}, depois da primeira aula da semana.
-          </p>
-        </div>
-      ) : (
-        <>
-          {staff && (
-            <div className="mb-8 rounded-2xl border border-line px-4 py-3 text-[13px] leading-relaxed">
-              <p className="text-stone">
-                {released ? "Aberta para os alunos." : `Fechada para os alunos. Libera em ${releaseLabel(c, n, today)}.`}{" "}
-                {hasContent(content) ? "Conteúdo pronto." : "Sem conteúdo gravado."}
-              </p>
-              {!editing && (
-                <button type="button" onClick={() => setEditing(true)} className="mt-2 font-medium text-accent">
-                  {hasContent(content) ? "Editar conteúdo" : "Gravar conteúdo"}
-                </button>
-              )}
-            </div>
-          )}
+      <div className="space-y-4">
+        {programLessons.map(({ n: aula, label }) => {
+          const lesson = program.data?.[lessonKey(c, n, aula)];
+          const open = aulaOpen(c, n, aula, lesson, now);
+          const ready = hasLessonContent(lesson);
+          const previous = program.data?.[lessonKey(c - 1, n, aula)];
+          const positionName = Object.fromEntries((lesson?.positions ?? []).map((p) => [p.id, p.name]));
+          return (
+            <section key={aula} id={`aula-${aula}`} className="rounded-2xl border border-line p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="eyebrow">
+                  Aula {aula} · {label}
+                </p>
+                {!open && (
+                  <span className="flex shrink-0 items-center gap-1 text-[12px] text-muted">
+                    <LockIcon className="h-3.5 w-3.5" />
+                    {staff ? "Fechada" : ""}
+                  </span>
+                )}
+              </div>
 
-          {editing ? (
-            <ProgramWeekForm
-              cycle={c}
-              week={dated.week}
-              initial={content}
-              previous={hasContent(previous) ? previous : undefined}
-              onDone={() => setEditing(false)}
-              onCancel={() => setEditing(false)}
-            />
-          ) : !hasContent(content) ? (
-            !staff && <Empty>O conteúdo desta semana ainda não foi publicado.</Empty>
-          ) : (
-            <>
-              {content!.videos.length > 0 && (
-                <div className="space-y-5">
-                  {content!.videos.map((v) => (
-                    <VideoBlock key={v.id} video={v} caption={v.positionId ? positionName[v.positionId] : undefined} />
-                  ))}
+              {staff && editing !== aula && (
+                <div className="mt-2 text-[13px] leading-relaxed">
+                  <p className="text-stone">
+                    {open ? "Aberta para os alunos." : `Libera ${releaseLabel(c, n, aula, today)}.`}{" "}
+                    {ready ? "Conteúdo pronto." : "Sem conteúdo gravado."}
+                  </p>
+                  <button type="button" onClick={() => setEditing(aula)} className="mt-1 font-medium text-accent">
+                    {ready ? "Editar aula" : "Gravar aula"}
+                  </button>
                 </div>
               )}
-              {content!.summary && (
-                <p className={`whitespace-pre-line text-[17px] leading-relaxed text-stone ${content!.videos.length ? "mt-8" : ""}`}>
-                  {content!.summary}
-                </p>
+
+              {editing === aula ? (
+                <div className="mt-4">
+                  <ProgramWeekForm
+                    cycle={c}
+                    week={dated.week}
+                    aula={aula}
+                    initial={lesson}
+                    previous={hasLessonContent(previous) ? previous : undefined}
+                    onDone={() => setEditing(null)}
+                    onCancel={() => setEditing(null)}
+                  />
+                </div>
+              ) : !open && !staff ? (
+                <p className="mt-3 text-[14px] leading-relaxed text-stone">Libera {releaseLabel(c, n, aula, today)}, depois da aula.</p>
+              ) : !ready ? (
+                !staff && <p className="mt-3 text-[14px] leading-relaxed text-muted">O conteúdo desta aula ainda não foi publicado.</p>
+              ) : (
+                <div className="mt-4">
+                  {lesson!.title && <h2 className="text-[19px] font-semibold leading-snug tracking-[-0.01em]">{lesson!.title}</h2>}
+                  {lesson!.videos.length > 0 && (
+                    <div className={`space-y-5 ${lesson!.title ? "mt-4" : ""}`}>
+                      {lesson!.videos.map((v) => (
+                        <VideoBlock key={v.id} video={v} caption={v.positionId ? positionName[v.positionId] : undefined} />
+                      ))}
+                    </div>
+                  )}
+                  {lesson!.summary && (
+                    <p className={`whitespace-pre-line text-[16px] leading-relaxed text-stone ${lesson!.title || lesson!.videos.length ? "mt-4" : ""}`}>
+                      {lesson!.summary}
+                    </p>
+                  )}
+                  {lesson!.positions.length > 0 && (
+                    <div className="mt-5 space-y-3">
+                      {lesson!.positions.map((p, i) => (
+                        <PositionDetail key={p.id} position={p} index={i} />
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
-              {content!.positions.length > 0 && (
-                <>
-                  <SectionTitle aside={`${content!.positions.length} ${content!.positions.length === 1 ? "posição" : "posições"}`}>
-                    Posições da semana
-                  </SectionTitle>
-                  <div className="space-y-3">
-                    {content!.positions.map((p, i) => (
-                      <PositionDetail key={p.id} position={p} index={i} />
-                    ))}
-                  </div>
-                </>
-              )}
-            </>
-          )}
-        </>
-      )}
+            </section>
+          );
+        })}
+      </div>
 
       {lessons.length > 0 && (
         <>
