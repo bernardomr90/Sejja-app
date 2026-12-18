@@ -221,3 +221,17 @@ export interface ManualSection {
   /** Conteúdo ilustrado próprio no lugar do texto (ex.: faixas da graduação). */
   component?: "graduation" | "code";
 }
+
+/** Semana do programa de 16 semanas do Método Raiz (src/data/program.ts). */
+export interface ProgramWeek {
+  n: number;
+  theme: string;
+  description: string;
+  /** Semanas de passagem, em destaque. */
+  highlight?: boolean;
+}
+
+export interface ProgramBlock {
+  title: string;
+  weeks: ProgramWeek[];
+}

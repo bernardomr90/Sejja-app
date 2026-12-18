@@ -81,7 +81,9 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
 
 ## Estrutura
 
-- `src/app/`: rotas `/entrar` (login), `/conta` (minha conta), `/` (Início), `/aulas` (diário), `/aulas/ver?id=` (aula),
+- `src/app/`: rotas `/entrar` (login), `/conta` (minha conta), `/` (Início), `/aulas` (diário e, em
+  `?ver=programa`, o programa de 16 semanas do Método Raiz: `src/data/program.ts`, semana 01 de
+  referência em 2/11/2026, sem pausa em recesso), `/aulas/ver?id=` (aula),
   `/tecnicas` (biblioteca do Método Raiz), `/caderno` (anotações e favoritos),
   `/manual` (Manual do aluno: Código SEJJA, conduta, ética, regras do tatame e graduação;
   aba só para alunos; textos em `src/data/manual.ts`, preenchidos quando os sócios enviarem;

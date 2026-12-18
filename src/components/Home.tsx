@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { AccountButton } from "./AccountButton";
 import { Card } from "./Card";
 import { Greeting } from "./Greeting";
@@ -10,6 +11,7 @@ import { SectionTitle } from "./PageHeader";
 import { academy } from "@/data/config";
 import { formatDayMonth, nowInRio, relativeDay, useToday } from "@/lib/dates";
 import { principleOfWeek, upcomingClasses } from "@/lib/schedule";
+import { programWeekOf } from "@/lib/program";
 
 export function Home() {
   const today = useToday();
@@ -18,6 +20,7 @@ export function Home() {
   const principle = principleOfWeek(today);
   const principleWord = principle.title.replace(/^Seja\s+/i, "").replace(/\.$/, "");
   const upcoming = upcomingClasses(today, nowInRio().time);
+  const program = programWeekOf(today);
 
   return (
     <>
@@ -33,6 +36,18 @@ export function Home() {
       </header>
 
       <LatestLesson today={today} />
+
+      {/* Método Raiz: semana do ciclo de 16 semanas */}
+      <SectionTitle aside={`Semana ${String(program.n).padStart(2, "0")} de 16`}>Método Raiz</SectionTitle>
+      <Card padding="p-6">
+        <p className="eyebrow">{program.block}</p>
+        <p className="mt-3 text-[26px] font-semibold leading-[1.1] tracking-[-0.02em]">{program.week.theme}</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-stone">{program.week.description}</p>
+        <Link href="/aulas?ver=programa" className="mt-5 flex items-center justify-between border-t border-line pt-4 text-[14px] text-paper">
+          Ver o programa
+          <span aria-hidden>→</span>
+        </Link>
+      </Card>
 
       <MonthlySurvey />
 

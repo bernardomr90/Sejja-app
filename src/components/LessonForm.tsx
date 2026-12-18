@@ -7,6 +7,7 @@ import { categories, classNames, coaches } from "@/data/config";
 import type { Lesson, PositionCategory } from "@/data/types";
 import { addDays, nowInRio } from "@/lib/dates";
 import { saveLesson, usePositions, type LessonDraft } from "@/lib/data";
+import { programWeekOf } from "@/lib/program";
 import { slotsOn } from "@/lib/schedule";
 import { youTubeId, youTubeThumb } from "@/lib/youtube";
 
@@ -93,6 +94,9 @@ export function LessonForm({
   );
   const [coach, setCoach] = useState(initial?.coach ?? defaultCoach);
   const [theme, setTheme] = useState(initial?.theme ?? "");
+  // Semana do programa de 16 semanas, pela data da primeira turma marcada.
+  const firstDate = sessions.map((x) => x.date).filter(Boolean).sort()[0];
+  const programWeek = firstDate ? programWeekOf(firstDate) : null;
   const [summary, setSummary] = useState(initial?.summary ?? "");
   const [positions, setPositions] = useState<PositionItem[]>(items.positions);
   const [videos, setVideos] = useState<VideoItem[]>(items.videos);
@@ -269,6 +273,16 @@ export function LessonForm({
         <div>
           <label className={label} htmlFor="f-theme">Tema da aula</label>
           <input id="f-theme" value={theme} onChange={(e) => setTheme(e.target.value)} placeholder="Ex.: Passagem toreando" className={field} />
+          {programWeek && (
+            <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
+              Semana {String(programWeek.n).padStart(2, "0")} do ciclo: {programWeek.week.theme}.
+              {!theme.trim() && (
+                <button type="button" onClick={() => setTheme(programWeek.week.theme)} className="ml-1 text-accent">
+                  Usar como tema
+                </button>
+              )}
+            </p>
+          )}
         </div>
         <div>
           <label className={label} htmlFor="f-coach">Professor</label>

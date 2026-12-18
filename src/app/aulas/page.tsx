@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { LessonsList } from "@/components/LessonsList";
+import { Suspense } from "react";
+import { LessonsView } from "@/components/LessonsView";
 import { PageHeader } from "@/components/PageHeader";
 
 export const metadata: Metadata = { title: "Aulas" };
@@ -10,9 +11,11 @@ export default function LessonsPage() {
       <PageHeader
         eyebrow="Diário de aulas"
         title="O que foi ensinado no tatame."
-        subtitle="Faltou a uma aula? Encontre a data e veja o que perdeu."
+        subtitle="Faltou a uma aula? Encontre a data e veja o que perdeu. No programa, o ciclo de 16 semanas do Método Raiz."
       />
-      <LessonsList />
+      <Suspense>
+        <LessonsView />
+      </Suspense>
     </>
   );
 }
