@@ -12,41 +12,48 @@ export const academy: Academy = {
   nextFitUrl: "https://nextfit.com.br",
 };
 
-/** Professores (usados no formulário de registro de aula). */
-export const coaches = ["Bernardo", "Luiza", "Rogério", "Matheus"];
+/** Professores (formulário de registro de aula e grade). */
+export const coaches = ["Bernardo Ribeiro", "Luiza Duarte", "Matheus Nascimento", "Ana Tanganelli", "Fernando Portella"];
+
+const [BERNARDO, LUIZA, MATHEUS, ANA, FERNANDO] = coaches;
 
 /** Turmas de jiu-jítsu adulto que entram no diário. */
 export const classNames = ["Jiu-Jítsu Adultos", "Jiu-Jítsu No Gi", "Feminino", "Open Mat"];
 
-const slot = (weekday: number, time: string, end: string, name: string): ScheduleSlot => ({ weekday, time, end, name });
+const slot = (weekday: number, time: string, end: string, name: string, ...teachers: string[]): ScheduleSlot => ({
+  weekday,
+  time,
+  end,
+  name,
+  coaches: teachers,
+});
 
 /**
- * Grade semanal de jiu-jítsu adulto (fonte: grade oficial SEJJA, dez/2026).
- * Kids e Yoga ficam fora do app. Para mudar a grade, edite esta lista.
+ * Grade semanal de jiu-jítsu adulto (fonte: grade oficial SEJJA, dez/2026), com o professor de
+ * cada turma. Kids e Yoga ficam fora do app. O Open Mat das 20:30 (segunda, terça e quinta)
+ * foi unido à aula anterior, que vai até 21:00. Para mudar a grade, edite esta lista.
  */
 export const schedule: ScheduleSlot[] = [
   // Segunda
-  slot(1, "06:00", "07:00", "Jiu-Jítsu Adultos"),
-  slot(1, "12:00", "13:00", "Jiu-Jítsu Adultos"),
-  slot(1, "19:30", "20:30", "Jiu-Jítsu No Gi"),
-  slot(1, "20:30", "21:00", "Open Mat"),
+  slot(1, "06:00", "07:00", "Jiu-Jítsu Adultos", MATHEUS),
+  slot(1, "12:10", "13:10", "Jiu-Jítsu Adultos", ANA),
+  slot(1, "19:30", "21:00", "Jiu-Jítsu No Gi", BERNARDO),
   // Terça e quinta
   ...[2, 4].flatMap((d) => [
-    slot(d, "07:10", "08:10", "Jiu-Jítsu Adultos"),
-    slot(d, "12:00", "13:00", "Jiu-Jítsu Adultos"),
-    slot(d, "18:10", "19:10", "Jiu-Jítsu No Gi"),
-    slot(d, "19:30", "20:30", "Jiu-Jítsu Adultos"),
-    slot(d, "20:30", "21:00", "Open Mat"),
+    slot(d, "07:10", "08:10", "Jiu-Jítsu Adultos", LUIZA),
+    slot(d, "12:10", "13:10", "Jiu-Jítsu Adultos", FERNANDO),
+    slot(d, "18:10", "19:10", "Jiu-Jítsu No Gi", FERNANDO),
+    slot(d, "19:30", "21:00", "Jiu-Jítsu Adultos", BERNARDO),
   ]),
   // Quarta
-  slot(3, "12:00", "13:00", "Jiu-Jítsu Adultos"),
-  slot(3, "19:30", "20:30", "Feminino"),
+  slot(3, "12:10", "13:10", "Jiu-Jítsu Adultos", ANA),
+  slot(3, "19:30", "20:30", "Feminino", BERNARDO, LUIZA),
   // Sexta
-  slot(5, "06:00", "07:00", "Jiu-Jítsu No Gi"),
-  slot(5, "12:00", "13:00", "Jiu-Jítsu Adultos"),
-  slot(5, "19:30", "20:30", "Jiu-Jítsu Adultos"),
+  slot(5, "06:00", "07:00", "Jiu-Jítsu No Gi", MATHEUS),
+  slot(5, "12:10", "13:10", "Jiu-Jítsu Adultos", ANA),
+  slot(5, "19:30", "20:30", "Jiu-Jítsu Adultos", BERNARDO),
   // Sábado
-  slot(6, "09:10", "10:30", "Open Mat"),
+  slot(6, "09:10", "10:30", "Open Mat", BERNARDO),
 ];
 
 // ---------------------------------------------------------------------------

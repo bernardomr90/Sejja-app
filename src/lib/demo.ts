@@ -51,6 +51,9 @@ function createdHere(positionId: string): boolean {
   return t > 1.6e12 && t < 2.5e12;
 }
 
+// Acessos de exemplo das versões anteriores que saíram da lista.
+const OLD_SAMPLE_EMAILS = ["rogerio@exemplo.com"];
+
 // Bônus de exemplo das versões anteriores.
 const OLD_SAMPLE_BONUSES = new Set(["b-ezequiel", "b-berimbolo"]);
 
@@ -117,7 +120,8 @@ function migrate(old: OldDb): DemoDb {
     const kept = favs.filter((f) => validPositions.has(f));
     if (kept.length) favorites[user] = kept;
   }
-  const seedUsers = new Set(db.access.map((a) => a.email));
+  // Acessos de exemplo (de agora e das versões anteriores) vêm só da carga nova.
+  const seedUsers = new Set([...db.access.map((a) => a.email), ...OLD_SAMPLE_EMAILS]);
 
   return {
     ...db,

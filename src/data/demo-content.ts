@@ -19,7 +19,7 @@ export interface DemoLesson {
 }
 
 /** Versão do conteúdo de exemplo. Ao mudar, os aparelhos migram (src/lib/demo.ts). */
-export const DEMO_VERSION = 6;
+export const DEMO_VERSION = 7;
 
 export interface DemoProgramLesson {
   id: string;
@@ -119,10 +119,11 @@ export function demoSeed(today: IsoDate): DemoDb {
       { userId: "camila@exemplo.com", surveyId: "sv-prev", score: 8, improve: "Horário às 6h30 de sexta.", rotatingAnswer: null, canContact: false, createdAt: at(21) },
     ],
     access: [
-      { email: "luiza@exemplo.com", name: "Luiza", role: "admin", joinedAt: at(20), lastSeenAt: at(0) },
-      { email: "bernardo@exemplo.com", name: "Bernardo", role: "admin", joinedAt: at(20), lastSeenAt: at(1) },
-      { email: "rogerio@exemplo.com", name: "Rogério", role: "professor", joinedAt: at(19), lastSeenAt: at(0) },
-      { email: "matheus@exemplo.com", name: "Matheus", role: "professor", joinedAt: at(18), lastSeenAt: at(3) },
+      { email: "luiza@exemplo.com", name: "Luiza Duarte", role: "admin", joinedAt: at(20), lastSeenAt: at(0) },
+      { email: "bernardo@exemplo.com", name: "Bernardo Ribeiro", role: "admin", joinedAt: at(20), lastSeenAt: at(1) },
+      { email: "matheus@exemplo.com", name: "Matheus Nascimento", role: "professor", joinedAt: at(18), lastSeenAt: at(3) },
+      { email: "ana@exemplo.com", name: "Ana Tanganelli", role: "professor", joinedAt: at(18), lastSeenAt: at(2) },
+      { email: "fernando@exemplo.com", name: "Fernando Portella", role: "professor", joinedAt: at(18), lastSeenAt: at(1) },
       { email: "rafael@exemplo.com", name: "Rafael Monteiro", role: "aluno", joinedAt: at(15), lastSeenAt: at(0) },
       { email: "camila@exemplo.com", name: "Camila Duarte", role: "aluno", joinedAt: at(12), lastSeenAt: at(2) },
       { email: "pedro@exemplo.com", name: "Pedro Alves", role: "aluno", joinedAt: at(10), lastSeenAt: at(1) },

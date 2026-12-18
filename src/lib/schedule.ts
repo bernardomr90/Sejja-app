@@ -11,7 +11,7 @@ export function upcomingClasses(today: IsoDate, nowTime: string, count = 3): Cla
       .filter((s) => s.weekday === weekday(date) && (d > 0 || s.time > nowTime))
       .sort((a, b) => a.time.localeCompare(b.time));
     for (const s of slots) {
-      if (out.length < count) out.push({ date, time: s.time, end: s.end, name: s.name });
+      if (out.length < count) out.push({ date, time: s.time, end: s.end, name: s.name, coaches: s.coaches });
     }
   }
   return out;

@@ -97,7 +97,10 @@ export function Home() {
           <li key={`${c.date}-${c.time}`} className="flex items-center justify-between px-5 py-4">
             <div>
               <p className="text-[15px] font-medium">{c.name}</p>
-              <p className="mt-0.5 text-[13px] text-muted">{relativeDay(c.date, today)}</p>
+              <p className="mt-0.5 text-[13px] text-muted">
+                {relativeDay(c.date, today)}
+                {c.coaches?.length ? ` · Prof. ${c.coaches.join(" e ")}` : ""}
+              </p>
             </div>
             <span className="text-[15px] tabular-nums text-stone">
               {c.time}–{c.end}
