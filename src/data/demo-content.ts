@@ -22,10 +22,19 @@ export interface DemoLesson {
 }
 
 /** Versão do conteúdo de exemplo. Ao mudar, os aparelhos migram (src/lib/demo.ts). */
-export const DEMO_VERSION = 4;
+export const DEMO_VERSION = 5;
 
 export interface DemoProgramWeek {
   summary: string;
+  positionIds: string[];
+  videos: { id: string; title: string; src: string; positionId?: string }[];
+}
+
+export interface DemoBonus {
+  id: string;
+  title: string;
+  summary: string;
+  releaseAt: string;
   positionIds: string[];
   videos: { id: string; title: string; src: string; positionId?: string }[];
 }
@@ -35,6 +44,8 @@ export interface DemoDb {
   positions: Position[];
   /** Conteúdo gravado de cada semana de cada ciclo, por "ciclo-semana" (ex.: "2-8"). */
   program: Record<string, DemoProgramWeek>;
+  /** Posições bônus (liberadas em releaseAt, salvas para sempre). */
+  bonuses: DemoBonus[];
   lessons: DemoLesson[];
   notes: Record<string, Record<string, { text: string; updatedAt: string }>>;
   favorites: Record<string, string[]>;
@@ -189,7 +200,13 @@ const weekContent: Record<number, { summary: string; positions: Position[] }> = 
 };
 
 /** Todas as posições de exemplo do ciclo. */
-const positions: Position[] = Object.values(weekContent).flatMap((w) => w.positions);
+/** Posições de exemplo dos bônus (fora do programa). */
+const bonusPositions: Position[] = [
+  pos("p-bonus-ezequiel", "Ezequiel da montada", "Finalização", ["Da montada, passe o braço por trás da nuca.", "Segure a própria manga com a outra mão.", "Feche o antebraço na garganta e cole o peito."], ["Abrir os cotovelos e perder a pressão."]),
+  pos("p-bonus-berimbolo", "Berimbolo", "Raspagem", ["Da De La Riva, segure a faixa ou a calça.", "Role por baixo pelo ombro, sem soltar o gancho.", "Saia nas costas com o quadril colado."], ["Soltar o gancho no meio do giro."]),
+];
+
+const positions: Position[] = [...Object.values(weekContent).flatMap((w) => w.positions), ...bonusPositions];
 
 const coachesCycle = ["Bernardo", "Luiza", "Rogério", "Matheus"];
 
@@ -264,6 +281,25 @@ export function demoSeed(today: IsoDate, now = "23:59"): DemoDb {
   return {
     version: DEMO_VERSION,
     program,
+    // Bônus de exemplo: um recente (aparece como "Novo") e um antigo. Sem vídeos.
+    bonuses: [
+      {
+        id: "b-ezequiel",
+        title: "Ezequiel da montada",
+        summary: "Uma finalização que funciona com o oponente defendendo o pescoço. Pouca força e muito ajuste de posição.",
+        releaseAt: `${addDays(today, -3)}T18:00:00-03:00`,
+        positionIds: ["p-bonus-ezequiel"],
+        videos: [],
+      },
+      {
+        id: "b-berimbolo",
+        title: "Berimbolo",
+        summary: "Saída da De La Riva para as costas. Para quem já domina a raspagem básica e quer um caminho a mais.",
+        releaseAt: `${addDays(today, -40)}T18:00:00-03:00`,
+        positionIds: ["p-bonus-berimbolo"],
+        videos: [],
+      },
+    ],
     positions,
     lessons,
     notes: {},

@@ -30,7 +30,7 @@ alunos). Sem as variáveis do Supabase, ele roda em **modo demonstração**
 (`src/lib/demo.ts`): entrada sem código com escolha de perfil (aluno ou
 professor; o professor da demonstração entra como `admin` e vê tudo, inclusive Acessos), tudo salvo no próprio aparelho e conteúdo de exemplo fictício em
 `src/data/demo-content.ts` (usado só nesse modo, nunca no banco). Os exemplos seguem o programa de
-16 semanas (uma aula por semana do ciclo atual, até hoje; conteúdo gravado nos Ciclos 1 e 2) e têm versão (`DEMO_VERSION`): ao
+16 semanas (uma aula por semana do ciclo atual, até hoje; conteúdo gravado nos Ciclos 1 e 2; dois bônus de exemplo) e têm versão (`DEMO_VERSION`): ao
 mudá-la, os aparelhos trocam os exemplos e mantêm o que foi criado neles. Em /conta há
 "Recomeçar demonstração". Cada função de `src/lib/data.ts` escolhe entre Supabase e
 demonstração (`isDemo`); toda função nova precisa dos dois caminhos.
@@ -74,6 +74,12 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   (`src/lib/program.ts`); as duas precisam bater. O RLS esconde do aluno as semanas fechadas
   e as posições que só aparecem nelas. O Diário por data continua, para registrar o que
   mudou em cada aula.
+- **Posição bônus:** conteúdo extra, fora do programa, que o professor lança quando quiser
+  (Aulas > Bônus), na hora ou programado para data e hora. Fica salvo para sempre; o mais
+  recente aparece no Início como "Novo" por 7 dias. Antes de liberar, o aluno vê só
+  "Posição bônus" com cadeado, sem nome nem data (o banco não entrega nada de bônus
+  fechado). Tabelas `bonuses`, `bonus_positions`, `bonus_videos`; RPC `save_bonus`; o RLS
+  libera ao aluno quando `release_at <= now()`, inclusive as posições.
 - **Vídeos:** o professor sobe o vídeo no YouTube da SEJJA como "não listado" e cola o
   link; o app só guarda o link e incorpora o player (`src/lib/youtube.ts`). Custo zero.
 - "Hoje" é sempre a data do Rio (`America/Sao_Paulo`), calculada no aparelho.
@@ -99,7 +105,7 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   `?ver=programa`, o programa de 16 semanas do Método Raiz: `src/data/program.ts`, semana 01 de
   referência em 2/11/2026, sem pausa em recesso), `/aulas/ver?id=` (aula),
   `/aulas/semana?c=&n=` (conteúdo gravado de uma semana de um ciclo, com cadeado até liberar;
-  sem `c`, o ciclo atual),
+  sem `c`, o ciclo atual), `/aulas?ver=bonus` e `/aulas/bonus?id=` (posições bônus),
   `/tecnicas` (biblioteca do Método Raiz), `/caderno` (anotações e favoritos),
   `/manual` (Manual do aluno: Código SEJJA, conduta, ética, regras do tatame e graduação;
   aba só para alunos; textos em `src/data/manual.ts`, preenchidos quando os sócios enviarem;

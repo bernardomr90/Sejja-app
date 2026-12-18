@@ -6,7 +6,8 @@ import { PositionDetail } from "./PositionDetail";
 import { Empty, ErrorBox, Loading } from "./States";
 import { categories } from "@/data/config";
 import { formatShortDate } from "@/lib/dates";
-import { useFavorites, useLessons, usePositions, useProgramContent } from "@/lib/data";
+import { useBonuses, useFavorites, useLessons, usePositions, useProgramContent } from "@/lib/data";
+import { bonusHref } from "./Bonuses";
 import { programBlocks } from "@/data/program";
 import { weekHref } from "./ProgramWeekDetail";
 import { lessonHref } from "@/lib/positions";
@@ -18,11 +19,12 @@ export function TechniqueLibrary() {
   const positions = usePositions();
   const lessons = useLessons();
   const program = useProgramContent();
+  const bonuses = useBonuses();
   const favs = useFavorites();
   const [onlyFavs, setOnlyFavs] = useState(false);
   const [query, setQuery] = useState("");
 
-  const ready = !positions.isPending && !lessons.isPending && !program.isPending;
+  const ready = !positions.isPending && !lessons.isPending && !program.isPending && !bonuses.isPending;
 
   // Link vindo do Caderno (/tecnicas#id): abre e rola até a posição.
   useEffect(() => {
@@ -109,6 +111,7 @@ export function TechniqueLibrary() {
             <div className="divide-y divide-line rounded-2xl border border-line">
               {items.map((p) => {
                 const seenIn = allLessons.filter((l) => l.positions.some((x) => x.id === p.id));
+                const inBonus = (bonuses.data ?? []).filter((b) => b.positions.some((x) => x.id === p.id));
                 const inWeeks = programWeeks
                   .filter((w) => w.positions.some((x) => x.id === p.id))
                   .sort((a, b) => b.cycle - a.cycle || a.week - b.week);
@@ -122,6 +125,8 @@ export function TechniqueLibrary() {
                       <span className="flex items-center gap-3 text-[12px] text-muted">
                         {seenIn.length === 0 && inWeeks.length > 0
                           ? `Semana ${String(inWeeks[0].week).padStart(2, "0")}`
+                          : seenIn.length === 0 && inBonus.length > 0
+                          ? "Bônus"
                           : `${seenIn.length} ${seenIn.length === 1 ? "aula" : "aulas"}`}
                         <svg viewBox="0 0 12 12" className="h-3 w-3 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={1.5}>
                           <path d="m3 4.5 3 3 3-3" />
@@ -130,10 +135,18 @@ export function TechniqueLibrary() {
                     </summary>
                     <div className="px-3 pb-4">
                       <PositionDetail position={p} />
-                      {seenIn.length + inWeeks.length > 0 && (
+                      {seenIn.length + inWeeks.length + inBonus.length > 0 && (
                         <div className="mt-3 px-2">
                           <p className="eyebrow mb-2">Aparece em</p>
                           <ul className="space-y-1.5">
+                            {inBonus.map((b) => (
+                              <li key={`b${b.id}`}>
+                                <Link href={bonusHref(b.id)} className="flex justify-between gap-3 text-[14px] text-stone hover:text-paper">
+                                  <span>{b.title}</span>
+                                  <span className="shrink-0 text-muted">Posição bônus</span>
+                                </Link>
+                              </li>
+                            ))}
                             {inWeeks.map((w) => (
                               <li key={`w${w.cycle}-${w.week}`}>
                                 <Link href={weekHref(w.cycle, w.week)} className="flex justify-between gap-3 text-[14px] text-stone hover:text-paper">

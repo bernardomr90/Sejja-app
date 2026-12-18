@@ -5,6 +5,7 @@ import { AccountButton } from "./AccountButton";
 import { Card } from "./Card";
 import { Greeting } from "./Greeting";
 import { LatestLesson } from "./LatestLesson";
+import { NewBonus } from "./NewBonus";
 import { Wordmark } from "./Logo";
 import { MonthlySurvey } from "./MonthlySurvey";
 import { SectionTitle } from "./PageHeader";
@@ -36,6 +37,8 @@ export function Home() {
       </header>
 
       <LatestLesson today={today} />
+
+      <NewBonus />
 
       {/* Método Raiz: semana do ciclo de 16 semanas */}
       <SectionTitle aside={`Ciclo ${program.cycle} · Semana ${String(program.n).padStart(2, "0")} de 16`}>Método Raiz</SectionTitle>

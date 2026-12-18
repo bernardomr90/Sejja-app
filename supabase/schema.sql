@@ -245,6 +245,44 @@ language sql stable as $$
 $$;
 
 -- -----------------------------------------------------------------------------
+-- Posição bônus: conteúdo extra, lançado quando o professor quiser
+-- -----------------------------------------------------------------------------
+
+-- Liberado a partir de release_at (na hora ou programado) e salvo para sempre.
+create table if not exists public.bonuses (
+  id         uuid primary key default gen_random_uuid(),
+  title      text not null check (trim(title) <> ''),
+  summary    text not null default '',
+  release_at timestamptz not null default now(),
+  created_by uuid references public.profiles (id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists bonuses_release_idx on public.bonuses (release_at desc);
+
+create table if not exists public.bonus_positions (
+  bonus_id    uuid not null references public.bonuses (id) on delete cascade,
+  position_id uuid not null references public.positions (id) on delete cascade,
+  ord         int not null default 0,
+  primary key (bonus_id, position_id)
+);
+
+create table if not exists public.bonus_videos (
+  id          uuid primary key default gen_random_uuid(),
+  bonus_id    uuid not null references public.bonuses (id) on delete cascade,
+  title       text not null,
+  url         text not null check (url ~* '^https://(www\.)?(youtube\.com|youtu\.be|m\.youtube\.com)/'),
+  position_id uuid references public.positions (id) on delete set null,
+  ord         int not null default 0
+);
+
+-- O bônus já foi liberado? (usada pelas políticas)
+create or replace function public.bonus_open(b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.bonuses where id = b and release_at <= now())
+$$;
+
+-- -----------------------------------------------------------------------------
 -- Do aluno: anotações, favoritos, dúvidas
 -- -----------------------------------------------------------------------------
 
@@ -481,6 +519,75 @@ begin
   end loop;
 end $$;
 
+-- Grava um bônus (professores). Devolve o id.
+-- p = { id?, title, summary, release_at, positions: [{id} | {name, category, steps[], common_mistakes[]}],
+--       videos: [{title, url, position_index?}] }
+create or replace function public.save_bonus(p jsonb)
+returns uuid
+language plpgsql security invoker set search_path = public
+as $$
+declare
+  v_id   uuid := nullif(p->>'id', '')::uuid;
+  v_pos  jsonb;
+  v_pid  uuid;
+  v_pids uuid[] := '{}';
+  v_ord  int := 0;
+  v_vid  jsonb;
+begin
+  if not public.is_staff() then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+
+  if v_id is null then
+    insert into public.bonuses (title, summary, release_at)
+    values (p->>'title', coalesce(p->>'summary', ''), coalesce((p->>'release_at')::timestamptz, now()))
+    returning id into v_id;
+  else
+    update public.bonuses
+       set title = p->>'title', summary = coalesce(p->>'summary', ''),
+           release_at = coalesce((p->>'release_at')::timestamptz, release_at), updated_at = now()
+     where id = v_id;
+    if not found then raise exception 'bonus_not_found'; end if;
+    delete from public.bonus_positions where bonus_id = v_id;
+    delete from public.bonus_videos    where bonus_id = v_id;
+  end if;
+
+  for v_pos in select * from jsonb_array_elements(coalesce(p->'positions', '[]')) loop
+    if v_pos ? 'id' and nullif(v_pos->>'id', '') is not null then
+      v_pid := (v_pos->>'id')::uuid;
+    else
+      insert into public.positions (name, category, steps, common_mistakes)
+      values (
+        trim(v_pos->>'name'),
+        v_pos->>'category',
+        coalesce(array(select jsonb_array_elements_text(v_pos->'steps')), '{}'),
+        coalesce(array(select jsonb_array_elements_text(v_pos->'common_mistakes')), '{}')
+      )
+      returning id into v_pid;
+    end if;
+    v_pids := v_pids || v_pid;
+    insert into public.bonus_positions (bonus_id, position_id, ord)
+    values (v_id, v_pid, v_ord) on conflict do nothing;
+    v_ord := v_ord + 1;
+  end loop;
+
+  v_ord := 0;
+  for v_vid in select * from jsonb_array_elements(coalesce(p->'videos', '[]')) loop
+    insert into public.bonus_videos (bonus_id, title, url, position_id, ord)
+    values (
+      v_id,
+      coalesce(nullif(trim(v_vid->>'title'), ''), 'Posição bônus'),
+      v_vid->>'url',
+      case when v_vid ? 'position_index' and v_vid->>'position_index' is not null
+           then v_pids[(v_vid->>'position_index')::int + 1] end,
+      v_ord
+    );
+    v_ord := v_ord + 1;
+  end loop;
+
+  return v_id;
+end $$;
+
 -- -----------------------------------------------------------------------------
 -- Permissões (RLS)
 -- -----------------------------------------------------------------------------
@@ -501,6 +608,9 @@ alter table public.survey_responses enable row level security;
 alter table public.program_content           enable row level security;
 alter table public.program_content_positions enable row level security;
 alter table public.program_content_videos    enable row level security;
+alter table public.bonuses         enable row level security;
+alter table public.bonus_positions enable row level security;
+alter table public.bonus_videos    enable row level security;
 
 -- Recria as políticas do zero (permite rodar o arquivo de novo).
 do $$ declare r record; begin
@@ -518,13 +628,15 @@ create policy own_or_staff on public.profiles for select to authenticated
   using (id = auth.uid() or public.is_staff());
 
 -- Conteúdo das aulas: membros leem; professores escrevem.
--- Posições: o aluno só vê as que já apareceram numa aula do diário ou numa semana do
--- programa já aberta. As das semanas futuras ficam ocultas até a liberação.
+-- Posições: o aluno só vê as que já apareceram numa aula do diário, numa semana do
+-- programa já aberta ou num bônus já liberado. As das semanas futuras ficam ocultas até a liberação.
 create policy member_read on public.positions for select to authenticated using (
   public.is_staff() or (public.is_member() and (
     exists (select 1 from public.lesson_positions lp where lp.position_id = positions.id)
     or exists (select 1 from public.program_content_positions pp
                where pp.position_id = positions.id and public.program_week_open(pp.cycle, pp.week))
+    or exists (select 1 from public.bonus_positions bp
+               where bp.position_id = positions.id and public.bonus_open(bp.bonus_id))
   ))
 );
 create policy member_read on public.lessons          for select to authenticated using (public.is_member());
@@ -548,6 +660,17 @@ create policy read_open on public.program_content_videos    for select to authen
 create policy staff_write on public.program_content           for all to authenticated using (public.is_staff()) with check (public.is_staff());
 create policy staff_write on public.program_content_positions for all to authenticated using (public.is_staff()) with check (public.is_staff());
 create policy staff_write on public.program_content_videos    for all to authenticated using (public.is_staff()) with check (public.is_staff());
+
+-- Bônus: professores veem e editam tudo; alunos leem só os já liberados.
+create policy read_open on public.bonuses for select to authenticated
+  using (public.is_staff() or (public.is_member() and release_at <= now()));
+create policy read_open on public.bonus_positions for select to authenticated
+  using (public.is_staff() or (public.is_member() and public.bonus_open(bonus_id)));
+create policy read_open on public.bonus_videos for select to authenticated
+  using (public.is_staff() or (public.is_member() and public.bonus_open(bonus_id)));
+create policy staff_write on public.bonuses         for all to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy staff_write on public.bonus_positions for all to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy staff_write on public.bonus_videos    for all to authenticated using (public.is_staff()) with check (public.is_staff());
 
 -- Anotações e favoritos: só o dono.
 create policy own on public.notes for all to authenticated
@@ -579,6 +702,7 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant execute on function public.me(), public.access_list(), public.current_survey(), public.save_lesson(jsonb),
   public.save_program_week(jsonb), public.program_week_open(int, int),
+  public.save_bonus(jsonb), public.bonus_open(uuid),
   public.app_role(), public.is_member(), public.is_staff(), public.is_admin() to authenticated;
 -- Os gatilhos de auth.users rodam como o serviço de autenticação.
 grant execute on function public.check_allowed_email(), public.create_profile(), public.sync_profile_name()
