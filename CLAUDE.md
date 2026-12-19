@@ -121,7 +121,7 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
 ## Estrutura
 
 - `src/app/`: rotas `/entrar` (login), `/conta` (minha conta), `/` (Início), `/aulas` (diário e, em
-  `?ver=programa`, o programa de 16 semanas do Método Raiz: `src/data/program.ts`, semana 01 de
+  `?ver=programa` (com `&ciclo=N` para outro ciclo; o Ciclo 1 é o primeiro), o programa de 16 semanas do Método Raiz: `src/data/program.ts`, semana 01 de
   referência em 2/11/2026, sem pausa em recesso), `/aulas/ver?id=` (aula),
   `/aulas/semana?c=&n=` (as 3 aulas gravadas de uma semana de um ciclo, cada uma com cadeado até
   liberar; sem `c`, o ciclo atual), `/aulas?ver=bonus` e `/aulas/bonus?id=` (posições bônus),
