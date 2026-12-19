@@ -205,7 +205,7 @@ export function ProgramWeekDetail() {
         </>
       )}
 
-      <Link href="/aulas?ver=programa" className="mt-10 inline-block text-[14px] text-muted underline underline-offset-4">
+      <Link href={`/aulas?ver=programa&ciclo=${c}`} className="mt-10 inline-block text-[14px] text-muted underline underline-offset-4">
         Programa completo
       </Link>
     </>

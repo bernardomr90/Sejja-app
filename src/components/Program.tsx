@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useMemo } from "react";
 import { useSession } from "./AuthProvider";
 import { LockIcon, aulaOpen, hasLessonContent, releaseLabel, weekHref } from "./ProgramWeekDetail";
 import { Loading } from "./States";
@@ -26,7 +27,18 @@ export function Program() {
   const { entries, isPending } = useLessonEntries();
   const program = useProgramLessons();
   const current = today ? programWeekOf(today) : null;
-  const [offset, setOffset] = useState(0);
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  // Ciclo escolhido fica no endereço (?ciclo=1): continua o mesmo ao voltar de uma semana.
+  const asked = Number(params.get("ciclo"));
+  const chosen = Number.isInteger(asked) && asked >= 1 ? asked : null;
+  const goTo = (c: number | null) => {
+    const next = new URLSearchParams(params.toString());
+    if (c === null) next.delete("ciclo");
+    else next.set("ciclo", String(c));
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
 
   // Aulas do diário agrupadas por semana (segunda-feira).
   const byWeek = useMemo(() => {
@@ -42,7 +54,7 @@ export function Program() {
 
   if (!today || !current || isPending || program.isPending) return <Loading />;
 
-  const cycle = current.cycle + offset;
+  const cycle = chosen ?? current.cycle;
   const weeks = cycleWeeks(cycle);
   const blocks = [...new Set(weeks.map((w) => w.block))];
   const staff = isStaff(user);
@@ -51,9 +63,16 @@ export function Program() {
   return (
     <div>
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3">
-        <button type="button" onClick={() => setOffset((o) => o - 1)} className="px-1 text-[13px] text-stone" aria-label="Ciclo anterior">
-          ← Anterior
-        </button>
+        {cycle > 1 ? (
+          <button type="button" onClick={() => goTo(cycle - 1)} className="px-1 text-[13px] text-stone" aria-label="Ciclo anterior">
+            ← Anterior
+          </button>
+        ) : (
+          // O Ciclo 1 é o primeiro: sem "Anterior", com o espaço mantido.
+          <span className="invisible px-1 text-[13px]" aria-hidden>
+            ← Anterior
+          </span>
+        )}
         <div className="text-center">
           <p className="text-[13px] font-medium">
             Ciclo {cycle} · {cycleStatus(cycle, today)}
@@ -62,12 +81,12 @@ export function Program() {
             {longDate(weeks[0].start)} a {longDate(weeks[15].end)}
           </p>
         </div>
-        <button type="button" onClick={() => setOffset((o) => o + 1)} className="px-1 text-[13px] text-stone" aria-label="Próximo ciclo">
+        <button type="button" onClick={() => goTo(cycle + 1)} className="px-1 text-[13px] text-stone" aria-label="Próximo ciclo">
           Próximo →
         </button>
       </div>
-      {offset !== 0 && (
-        <button type="button" onClick={() => setOffset(0)} className="mt-2 w-full text-center text-[13px] text-accent">
+      {cycle !== current.cycle && (
+        <button type="button" onClick={() => goTo(null)} className="mt-2 w-full text-center text-[13px] text-accent">
           Voltar ao ciclo atual
         </button>
       )}
