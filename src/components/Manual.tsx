@@ -18,6 +18,31 @@ function Section({ title, summary, children }: { title: string; summary: string;
   );
 }
 
+/** Regras numeradas em grupos; a numeração segue de um grupo para o outro. */
+function Rules({ groups }: { groups: { group: string; items: string[] }[] }) {
+  let n = 0;
+  return (
+    <div className="space-y-6">
+      {groups.map((g) => (
+        <div key={g.group}>
+          <p className="eyebrow mb-3">{g.group}</p>
+          <ol className="space-y-2.5">
+            {g.items.map((item) => {
+              n += 1;
+              return (
+                <li key={n} className="flex gap-3 text-[15px] leading-relaxed text-stone">
+                  <span className="w-5 shrink-0 pt-px text-[12px] tabular-nums text-muted">{n}.</span>
+                  {item}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Manual() {
   return (
     <div className="space-y-3">
@@ -27,6 +52,8 @@ export function Manual() {
             <CodeSejja />
           ) : s.component === "graduation" ? (
             <Graduation />
+          ) : s.rules?.length ? (
+            <Rules groups={s.rules} />
           ) : s.body?.length ? (
             <div className="space-y-3">
               {s.body.map((para, i) => (
