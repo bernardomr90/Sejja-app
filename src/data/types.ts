@@ -229,6 +229,8 @@ export interface ManualSection {
   summary: string;
   /** Parágrafos do texto. Vazio enquanto os professores não enviam o texto. */
   body?: string[];
+  /** Regras numeradas, em grupos (ex.: Regras do tatame). A numeração segue entre os grupos. */
+  rules?: { group: string; items: string[] }[];
   /** Conteúdo ilustrado próprio no lugar do texto (ex.: faixas da graduação). */
   component?: "graduation" | "code";
 }
