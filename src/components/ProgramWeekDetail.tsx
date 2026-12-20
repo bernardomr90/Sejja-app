@@ -73,7 +73,7 @@ export function ProgramWeekDetail() {
   if (!valid) {
     return (
       <>
-        <PageHeader eyebrow="Método Raiz" title="Semana não encontrada." />
+        <PageHeader eyebrow="Método SEJJA" title="Semana não encontrada." />
         <Link href="/aulas?ver=programa" className="text-[15px] text-stone underline underline-offset-4">
           Ver o programa
         </Link>

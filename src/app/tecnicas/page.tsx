@@ -8,7 +8,7 @@ export default function TechniquesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Método Raiz"
+        eyebrow="Método SEJJA"
         title="Biblioteca de técnicas."
         subtitle="Os fundamentos para quem está começando e as técnicas de cada ciclo, com os passos e as aulas em que apareceram."
       />

@@ -74,7 +74,7 @@ export function BonusForm({ initial, onDone, onCancel }: { initial?: Bonus; onDo
         value={content}
         onChange={setContent}
         videoTitle={title.trim() || "Posição bônus"}
-        newPositionNote="A posição entra na biblioteca do Método Raiz quando o bônus for liberado."
+        newPositionNote="A posição entra na biblioteca do Método SEJJA quando o bônus for liberado."
       />
 
       <div>

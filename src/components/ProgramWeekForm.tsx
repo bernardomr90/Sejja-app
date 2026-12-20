@@ -112,7 +112,7 @@ export function ProgramWeekForm({
         value={content}
         onChange={setContent}
         videoTitle={defaultTitle}
-        newPositionNote="A posição entra na biblioteca do Método Raiz quando a aula abrir para os alunos."
+        newPositionNote="A posição entra na biblioteca do Método SEJJA quando a aula abrir para os alunos."
       />
 
       {error && <FormError>{error}</FormError>}

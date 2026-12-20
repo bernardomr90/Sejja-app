@@ -265,7 +265,7 @@ export function LessonForm({
         value={content}
         onChange={setContent}
         videoTitle={theme.trim() || "Vídeo da aula"}
-        newPositionNote="A posição entra na biblioteca do Método Raiz ao publicar a aula."
+        newPositionNote="A posição entra na biblioteca do Método SEJJA ao publicar a aula."
       />
 
       {error && <FormError>{error}</FormError>}

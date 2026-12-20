@@ -187,7 +187,7 @@ create table if not exists public.lesson_videos (
 );
 
 -- -----------------------------------------------------------------------------
--- Programa de 16 semanas do Método Raiz: 3 aulas por semana, gravadas com antecedência
+-- Programa de 16 semanas do Método SEJJA: 3 aulas por semana, gravadas com antecedência
 -- Aula 1 = segunda e terça; Aula 2 = quarta e quinta; Aula 3 = sexta (sábado é Open Mat).
 -- -----------------------------------------------------------------------------
 

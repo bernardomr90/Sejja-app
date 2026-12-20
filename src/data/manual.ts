@@ -7,11 +7,6 @@ import type { ManualSection } from "./types";
  */
 export const manualSections: ManualSection[] = [
   {
-    id: "comportamento",
-    title: "Comportamento e postura",
-    summary: "Como agir dentro e fora do tatame: pontualidade, higiene, respeito ao colega e ao professor.",
-  },
-  {
     id: "etica",
     title: "Código de ética",
     summary: "O Código Sejja: os 12 fundamentos da casa.",
@@ -72,7 +67,22 @@ export const manualSections: ManualSection[] = [
   {
     id: "graduacao-sejja",
     title: "Graduação na SEJJA",
-    summary: "Como os professores avaliam a evolução de cada aluno e quando acontecem as graduações.",
+    summary: "O que os professores observam na evolução de cada aluno.",
+    body: [
+      "Na SEJJA, a faixa reconhece mais do que técnica. Ela reflete o caminho de cada aluno dentro e fora do tatame.",
+      "Os professores acompanham a evolução técnica de cada um: o domínio das posições do Método SEJJA, a capacidade de aplicá-las no treino e o entendimento do porquê de cada movimento.",
+      "Com o mesmo peso, observam:",
+    ],
+    points: [
+      { term: "Disciplina.", text: "Cumprir o combinado consigo mesmo e com a turma, inclusive nos dias difíceis." },
+      { term: "Respeito.", text: "Pelo professor, pelos colegas, pelo tatame e pelas regras da casa." },
+      { term: "Presença.", text: "Estar inteiro no treino, atento ao que é ensinado e ao parceiro." },
+      { term: "Constância.", text: "Treinar com regularidade ao longo do tempo. A evolução vem da soma dos dias." },
+      { term: "Postura dentro e fora do tatame.", text: "Viver o Código Sejja também fora da academia." },
+    ],
+    closing: [
+      "O tempo de treino conta, mas não basta sozinho. Os tempos mínimos da IBJJF valem como referência, e a decisão de cada faixa e de cada grau é dos professores, a partir do acompanhamento de cada aluno. Faixas e graus ficam registrados no Next Fit.",
+    ],
   },
 ];
 

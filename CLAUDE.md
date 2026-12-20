@@ -18,7 +18,7 @@ App da SEJJA, academia boutique de jiu-jitsu e yoga na Lagoa, Rio de Janeiro
   graduação e graus** ficam só no Next Fit (não há API pública; não duplicar lançamentos).
   O app **não** refaz nada disso. No máximo, aponta para o Next Fit.
 - **Vocabulário da casa** (use sempre estes termos):
-  - **Método Raiz:** a metodologia/currículo técnico da SEJJA.
+  - **Método SEJJA:** a metodologia/currículo técnico da SEJJA.
   - **Graus:** as etapas de progressão dentro de cada faixa.
   - **Código SEJJA:** os princípios da casa, sempre no formato "Seja X"
     (ex.: Seja Presente, Seja Constante).
@@ -58,7 +58,7 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   Nascimento, Ana Tanganelli e Fernando Portella. Almoço às 12:10; o Open Mat das 20:30 foi unido
   à aula anterior (até 21:00), e o de sábado às 09:10 continua; tipos em `src/data/types.ts`. Telas não têm dados fixos.
 - **Conteúdo nasce no app:** o professor registra a aula (um tema pode valer para vários
-  dias e turmas), e cada posição nova entra na biblioteca do Método Raiz. Não carregar
+  dias e turmas), e cada posição nova entra na biblioteca do Método SEJJA. Não carregar
   posições ou aulas inventadas no banco. Única carga, a pedido dos sócios: os **nomes** dos
   Fundamentos (Postura e base, Fuga de quadril, Levantada técnica, Rolamento, Queda para trás),
   sem passos nem vídeo.
@@ -121,13 +121,13 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
 ## Estrutura
 
 - `src/app/`: rotas `/entrar` (login), `/conta` (minha conta), `/` (Início), `/aulas` (diário e, em
-  `?ver=programa` (com `&ciclo=N` para outro ciclo; o Ciclo 1 é o primeiro), o programa de 16 semanas do Método Raiz: `src/data/program.ts`, semana 01 de
+  `?ver=programa` (com `&ciclo=N` para outro ciclo; o Ciclo 1 é o primeiro), o programa de 16 semanas do Método SEJJA: `src/data/program.ts`, semana 01 de
   referência em 2/11/2026, sem pausa em recesso), `/aulas/ver?id=` (aula),
   `/aulas/semana?c=&n=` (as 3 aulas gravadas de uma semana de um ciclo, cada uma com cadeado até
   liberar; sem `c`, o ciclo atual), `/aulas?ver=bonus` e `/aulas/bonus?id=` (posições bônus),
-  `/tecnicas` (biblioteca do Método Raiz: Fundamentos | Do ciclo), `/caderno` (minhas dúvidas, anotações e favoritos),
-  `/manual` (Manual do aluno: Código SEJJA, conduta, ética, regras do tatame e graduação;
-  aba só para alunos; textos em `src/data/manual.ts`, preenchidos quando os sócios enviarem;
+  `/tecnicas` (biblioteca do Método SEJJA: Fundamentos | Do ciclo), `/caderno` (minhas dúvidas, anotações e favoritos),
+  `/manual` (Manual do aluno: Código de ética (Código SEJJA), regras do tatame, faixas e graus,
+  e graduação na SEJJA; aba só para alunos; textos em `src/data/manual.ts`;
   faixas e graus da IBJJF em `src/data/graduation.ts`, desenhadas em `Belt.tsx`; só referência,
   o registro da graduação continua no Next Fit),
   `/professor` (abas Aulas, Dúvidas, Pesquisa e Acessos), além de `manifest.ts` (PWA).

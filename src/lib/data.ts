@@ -520,7 +520,7 @@ export async function deleteBonus(id: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Biblioteca do Método Raiz (posições ensinadas nas aulas)
+// Biblioteca do Método SEJJA (posições ensinadas nas aulas)
 // ---------------------------------------------------------------------------
 
 async function fetchPositions(): Promise<Position[]> {

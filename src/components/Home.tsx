@@ -48,8 +48,8 @@ export function Home() {
 
       <NewBonus />
 
-      {/* Método Raiz: semana do ciclo de 16 semanas */}
-      <SectionTitle aside={`Ciclo ${program.cycle} · Semana ${String(program.n).padStart(2, "0")} de 16`}>Método Raiz</SectionTitle>
+      {/* Método SEJJA: semana do ciclo de 16 semanas */}
+      <SectionTitle aside={`Ciclo ${program.cycle} · Semana ${String(program.n).padStart(2, "0")} de 16`}>Método SEJJA</SectionTitle>
       <Card padding="p-6">
         <p className="eyebrow">{program.block}</p>
         <p className="mt-3 text-[26px] font-semibold leading-[1.1] tracking-[-0.02em]">{program.week.theme}</p>

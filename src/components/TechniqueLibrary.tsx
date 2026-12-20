@@ -19,7 +19,7 @@ import { lessonHref } from "@/lib/positions";
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /**
- * Biblioteca do Método Raiz, em duas partes: os Fundamentos (posições básicas fixas, para o
+ * Biblioteca do Método SEJJA, em duas partes: os Fundamentos (posições básicas fixas, para o
  * aluno novo) e as técnicas do ciclo (as posições das aulas do programa, do diário e dos bônus).
  */
 export function TechniqueLibrary() {
@@ -261,7 +261,7 @@ function Fundamentals({
   return (
     <section className="mt-8">
       <p className="mb-4 text-[13px] leading-relaxed text-muted">
-        As posições básicas do Método Raiz, para quem está começando. Ficam sempre abertas.
+        As posições básicas do Método SEJJA, para quem está começando. Ficam sempre abertas.
       </p>
       {list.length === 0 ? (
         <p className="mt-10 text-center text-[14px] text-muted">

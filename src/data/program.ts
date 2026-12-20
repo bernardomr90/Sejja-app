@@ -1,7 +1,7 @@
 import type { ProgramBlock } from "./types";
 
 /**
- * Programa do Método Raiz: ciclo fixo de 16 semanas (fonte: "05 · As 16 semanas", SEJJA).
+ * Programa do Método SEJJA: ciclo fixo de 16 semanas (fonte: "05 · As 16 semanas", SEJJA).
  * Referência: a semana de 14 a 19/12/2026 foi a semana 07 (Passagem II), então a semana 01
  * começou em 2/11/2026. O ciclo segue contando toda semana, sem pausa em recesso.
  */

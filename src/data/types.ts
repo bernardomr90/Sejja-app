@@ -40,7 +40,7 @@ export interface Principle {
   text?: string;
 }
 
-/** Categorias do Método Raiz. */
+/** Categorias do Método SEJJA. */
 export type PositionCategory =
   | "Base"
   | "Guarda"
@@ -50,7 +50,7 @@ export type PositionCategory =
   | "Finalização"
   | "Defesa";
 
-/** Posição/técnica da biblioteca do Método Raiz. Nasce no registro de uma aula. */
+/** Posição/técnica da biblioteca do Método SEJJA. Nasce no registro de uma aula. */
 export interface Position {
   id: string;
   name: string;
@@ -229,13 +229,17 @@ export interface ManualSection {
   summary: string;
   /** Parágrafos do texto. Vazio enquanto os professores não enviam o texto. */
   body?: string[];
+  /** Itens com termo em destaque, depois de `body` (ex.: o que conta na graduação). */
+  points?: { term: string; text: string }[];
+  /** Parágrafos depois de `points`. */
+  closing?: string[];
   /** Regras numeradas, em grupos (ex.: Regras do tatame). A numeração segue entre os grupos. */
   rules?: { group: string; items: string[] }[];
   /** Conteúdo ilustrado próprio no lugar do texto (ex.: faixas da graduação). */
   component?: "graduation" | "code";
 }
 
-/** Semana do programa de 16 semanas do Método Raiz (src/data/program.ts). */
+/** Semana do programa de 16 semanas do Método SEJJA (src/data/program.ts). */
 export interface ProgramWeek {
   n: number;
   theme: string;
