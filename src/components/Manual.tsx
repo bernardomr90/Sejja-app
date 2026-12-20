@@ -61,6 +61,20 @@ export function Manual() {
                   {para}
                 </p>
               ))}
+              {s.points?.length ? (
+                <ul className="space-y-2.5 border-l-2 border-accent py-1 pl-4">
+                  {s.points.map((pt) => (
+                    <li key={pt.term} className="text-[15px] leading-relaxed text-stone">
+                      <span className="font-medium text-paper">{pt.term}</span> {pt.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {s.closing?.map((para, i) => (
+                <p key={`c${i}`} className="text-[15px] leading-relaxed text-stone">
+                  {para}
+                </p>
+              ))}
             </div>
           ) : (
             <p className="text-[14px] text-muted">{manualPending}</p>

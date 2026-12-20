@@ -20,7 +20,7 @@ const longDate = (iso: string) => `${formatShortDate(iso)}/${year(iso)}`;
 export const openLabel = (aulas: number[]) =>
   aulas.length === 1 ? `Aula ${aulas[0]} aberta` : `Aulas ${aulas.join(" e ")} abertas`;
 
-/** Programa do Método Raiz: o ciclo de 16 semanas, com as datas e as aulas registradas. */
+/** Programa do Método SEJJA: o ciclo de 16 semanas, com as datas e as aulas registradas. */
 export function Program() {
   const today = useToday();
   const user = useSession();

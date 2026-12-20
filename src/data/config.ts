@@ -78,7 +78,7 @@ export const codePrinciples: Principle[] = [
   { title: "Seja presente.", text: "O jiu-jitsu só acontece no agora." },
 ];
 
-/** Categorias do Método Raiz. */
+/** Categorias do Método SEJJA. */
 export const categories: PositionCategory[] = [
   "Base",
   "Guarda",
