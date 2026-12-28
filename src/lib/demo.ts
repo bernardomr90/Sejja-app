@@ -74,18 +74,24 @@ function migrate(old: OldDb): DemoDb {
   const keep = new Set(mine.map((l) => l.id));
   for (const l of mine) for (const s of l.sessions) s.className = OLD_CLASSES[s.className] ?? s.className;
 
-  // Programa. A partir da versão 6, aulas ("c-n-a"): continua como está. Antes, conteúdo
-  // único por semana ("c-n"; na versão 3, só "n", do Ciclo 2): fica só o que foi gravado
-  // no aparelho (com vídeo ou posição criada nele), como a Aula 1 da semana.
+  // Programa. Até a versão 7, o ciclo que começou em 2/11/2026 era o Ciclo 2 e havia um
+  // Ciclo 1 retroativo: as aulas dele saem e as outras descem um número.
+  // A partir da versão 6, aulas ("c-n-a"): continuam. Antes, conteúdo único por semana
+  // ("c-n"; na versão 3, só "n", do ciclo de 2/11): fica só o que foi gravado no aparelho
+  // (com vídeo ou posição criada nele), como a Aula 1 da semana.
+  const renumber = (c: number) => (version >= 8 ? c : c - 1);
   const program: DemoDb["program"] = {};
   for (const [key, w] of Object.entries(old.program ?? {})) {
+    const parts = key.split("-").map(Number);
     if (version >= 6) {
-      program[key] = w as DemoProgramLesson;
+      const cycle = renumber(parts[0]);
+      if (cycle < 1) continue;
+      program[lessonKey(cycle, parts[1], parts[2])] = w as DemoProgramLesson;
       continue;
     }
     if (!w.videos?.length && !w.positionIds?.some(createdHere)) continue;
-    const parts = key.split("-").map(Number);
-    const [cycle, week] = parts.length === 1 ? [programStartCycle, parts[0]] : parts;
+    const [cycle, week] = parts.length === 1 ? [programStartCycle, parts[0]] : [renumber(parts[0]), parts[1]];
+    if (cycle < 1) continue;
     program[lessonKey(cycle, week, 1)] = {
       id: id("pl"),
       title: "",

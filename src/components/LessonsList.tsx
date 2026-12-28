@@ -7,7 +7,7 @@ import { classNames } from "@/data/config";
 import type { LessonEntry } from "@/data/types";
 import { useToday, weekLabel, weekStart } from "@/lib/dates";
 import { useLessonEntries, useNotes } from "@/lib/data";
-import { programWeekOf } from "@/lib/program";
+import { inProgram, programWeekOf } from "@/lib/program";
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -80,10 +80,12 @@ export function LessonsList() {
         <section key={week} className="mt-8">
           <h2 className="eyebrow mb-3">
             {weekLabel(week, today)}
-            <span className="text-accent">
-              {" · "}
-              {String(programWeekOf(week).n).padStart(2, "0")} {programWeekOf(week).week.theme}
-            </span>
+            {inProgram(week) && (
+              <span className="text-accent">
+                {" · "}
+                {String(programWeekOf(week).n).padStart(2, "0")} {programWeekOf(week).week.theme}
+              </span>
+            )}
           </h2>
           <div className="space-y-3">
             {items.map((e) => (

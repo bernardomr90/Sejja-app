@@ -19,7 +19,7 @@ export interface DemoLesson {
 }
 
 /** Versão do conteúdo de exemplo. Ao mudar, os aparelhos migram (src/lib/demo.ts). */
-export const DEMO_VERSION = 7;
+export const DEMO_VERSION = 8;
 
 export interface DemoProgramLesson {
   id: string;
@@ -42,7 +42,7 @@ export interface DemoBonus {
 export interface DemoDb {
   version?: number;
   positions: Position[];
-  /** Aulas gravadas do programa, por "ciclo-semana-aula" (ex.: "2-8-1"). */
+  /** Aulas gravadas do programa, por "ciclo-semana-aula" (ex.: "1-8-1"). */
   program: Record<string, DemoProgramLesson>;
   /** Fundamentos: posições básicas fixas, em ordem. */
   fundamentals: { positionId: string; ord: number; videoUrl: string | null }[];

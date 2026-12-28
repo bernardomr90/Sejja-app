@@ -8,7 +8,7 @@ import { classNames, coaches } from "@/data/config";
 import type { Lesson } from "@/data/types";
 import { addDays, nowInRio } from "@/lib/dates";
 import { saveLesson, type LessonDraft } from "@/lib/data";
-import { programWeekOf } from "@/lib/program";
+import { inProgram, programWeekOf } from "@/lib/program";
 import { slotsOn } from "@/lib/schedule";
 
 const field =
@@ -78,7 +78,7 @@ export function LessonForm({
   const [theme, setTheme] = useState(initial?.theme ?? "");
   // Semana do programa de 16 semanas, pela data da primeira turma marcada.
   const firstDate = sessions.map((x) => x.date).filter(Boolean).sort()[0];
-  const programWeek = firstDate ? programWeekOf(firstDate) : null;
+  const programWeek = firstDate && inProgram(firstDate) ? programWeekOf(firstDate) : null;
   const [summary, setSummary] = useState(initial?.summary ?? "");
   const [content, setContent] = useState<ContentState>(() => contentFrom(initial?.positions, initial?.videos));
   const [error, setError] = useState<string | null>(null);

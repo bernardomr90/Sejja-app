@@ -84,8 +84,9 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   sem aula nova. Cada aula vale para todas as turmas dos seus dias (`programLessons` em
   `src/data/program.ts`). Tabelas `program_lessons`, `program_lesson_positions`,
   `program_lesson_videos` (chave ciclo + semana + aula); RPC `save_program_lesson`.
-  Numeração: o ciclo que começou em 2/11/2026 é o **Ciclo 2** (`programStartCycle`); o Ciclo 1
-  foi de 13/07 a 31/10/2026.
+  Numeração: o ciclo que começou em 2/11/2026 é o **Ciclo 1** (`programStartCycle`), o
+  primeiro; não há ciclo antes dele (aulas do Diário com data anterior ficam sem semana do
+  programa). Semanas que já passaram abrem assim que a aula é salva.
 - **Liberação de cada aula:** no fim do último dia dela, quando termina o último horário da
   grade naquele dia (hoje: Aula 1 terça 21:00, Aula 2 quinta 21:00, Aula 3 sexta 20:30). O app
   calcula (`lessonReleaseOf` em `src/lib/program.ts`) e grava em `release_at` ao salvar; o RLS
