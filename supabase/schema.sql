@@ -215,7 +215,7 @@ drop function if exists public.program_week_open(int) cascade;
 drop function if exists public.program_week_open(int, int) cascade;
 drop function if exists public.save_program_week(jsonb);
 
--- Uma linha por aula gravada. O ciclo que começou em 2/11/2026 é o Ciclo 2.
+-- Uma linha por aula gravada. O ciclo que começou em 2/11/2026 é o Ciclo 1, o primeiro.
 -- release_at: fim do último horário da grade no último dia da aula (calculado pelo app,
 -- src/lib/program.ts, lessonReleaseOf). Depois disso a aula fica aberta para sempre.
 create table if not exists public.program_lessons (

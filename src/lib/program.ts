@@ -35,6 +35,11 @@ export function programWeekOf(date: IsoDate): DatedWeek {
   return dated(index);
 }
 
+/** A data cai em um ciclo do programa (a partir do Ciclo 1, que começou em programStart). */
+export function inProgram(date: IsoDate): boolean {
+  return weekStart(date) >= programStart;
+}
+
 /** As 16 semanas de um ciclo, com as datas. */
 export function cycleWeeks(cycle: number): DatedWeek[] {
   return Array.from({ length: CYCLE_WEEKS }, (_, i) => dated((cycle - programStartCycle) * CYCLE_WEEKS + i));

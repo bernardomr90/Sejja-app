@@ -7,8 +7,8 @@ import type { ProgramBlock } from "./types";
  */
 export const programStart = "2026-11-02";
 
-/** Número do ciclo que começou em programStart. O Ciclo 1 foi de 13/07 a 31/10/2026. */
-export const programStartCycle = 2;
+/** Número do ciclo que começou em programStart: o Ciclo 1 é o primeiro, não há ciclo antes dele. */
+export const programStartCycle = 1;
 
 /**
  * Aulas de cada semana do programa. Cada aula vale para todas as turmas dos seus dias
