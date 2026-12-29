@@ -87,9 +87,14 @@ export async function sendCode(email: string) {
   if (error.status === 429 || /rate limit|security purposes/i.test(error.message))
     throw new Error("Muitas tentativas. Aguarde um minuto e tente de novo.");
   // O gatilho do banco recusa e-mails fora da lista; o serviço de login devolve erro de banco.
-  if ((error.status ?? 0) >= 500 || /database error|email_not_allowed|signups not allowed/i.test(error.message))
+  if (/database error|email_not_allowed|signups not allowed/i.test(error.message))
     throw new Error("Este e-mail não está cadastrado na SEJJA. Fale com a recepção.");
   if (/fetch|network/i.test(error.message)) throw new Error("Sem conexão. Verifique a internet e tente de novo.");
+  // Outra falha do servidor: em geral, o envio do e-mail (SMTP) não funcionou.
+  if ((error.status ?? 0) >= 500 || /sending|smtp/i.test(error.message))
+    throw new Error(
+      "Não foi possível enviar o e-mail com o código. Tente de novo em alguns minutos; se continuar, avise a administração.",
+    );
   throw new Error("Não foi possível enviar o código. Tente de novo.");
 }
 
