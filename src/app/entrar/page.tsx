@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Symbol } from "@/components/Logo";
+import { Logotype, Symbol } from "@/components/Logo";
 import { academy } from "@/data/config";
 import type { Role } from "@/data/types";
 import { isDemo, sendCode, verifyCode } from "@/lib/data";
@@ -19,7 +19,7 @@ function Brand({ children }: { children: React.ReactNode }) {
     <div className="pt-safe flex min-h-dvh flex-col pb-10">
       <div className="mt-16 flex flex-1 flex-col">
         <Symbol className="h-12 w-auto self-start text-paper" />
-        <p className="mt-6 text-[13px] font-semibold tracking-[0.42em]">SEJJA</p>
+        <Logotype className="mt-6 h-[14px] w-auto self-start text-paper" />
         <h1 className="mt-14 text-[34px] font-semibold leading-[1.08] tracking-[-0.02em]">
           O que você aprendeu, aula a aula.
         </h1>
@@ -155,7 +155,7 @@ function CodeSignIn() {
     <div className="pt-safe flex min-h-dvh flex-col pb-10">
       <div className="mt-16 flex flex-1 flex-col">
         <Symbol className="h-12 w-auto self-start text-paper" />
-        <p className="mt-6 text-[13px] font-semibold tracking-[0.42em]">SEJJA</p>
+        <Logotype className="mt-6 h-[14px] w-auto self-start text-paper" />
         <h1 className="mt-14 text-[34px] font-semibold leading-[1.08] tracking-[-0.02em]">
           O que você aprendeu, aula a aula.
         </h1>
