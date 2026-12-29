@@ -170,7 +170,7 @@ function toLesson(r: LessonRow): Lesson {
   };
 }
 
-async function fetchLessons(): Promise<Lesson[]> {
+export async function fetchLessons(): Promise<Lesson[]> {
   if (isDemo) return local(demo.demoLessons);
   const { data, error } = await sb().from("lessons").select(LESSON_SELECT);
   if (error) fail(error, "Não foi possível carregar as aulas.");
@@ -278,7 +278,7 @@ type ProgramLessonRow = {
  * Aulas gravadas do programa, por "ciclo-semana-aula" (lessonKey). O aluno recebe só as
  * aulas já abertas (o banco filtra pelo RLS; na demonstração, o filtro é feito no aparelho).
  */
-async function fetchProgramLessons(): Promise<Record<string, ProgramLesson>> {
+export async function fetchProgramLessons(): Promise<Record<string, ProgramLesson>> {
   if (isDemo) return local(demo.demoProgramLessons);
   const { data, error } = await sb()
     .from("program_lessons")
@@ -364,7 +364,7 @@ export async function saveProgramLesson(draft: ProgramLessonDraft) {
 
 type FundamentalRow = { ord: number; video_url: string | null; positions: PositionRow | null };
 
-async function fetchFundamentals(): Promise<Fundamental[]> {
+export async function fetchFundamentals(): Promise<Fundamental[]> {
   if (isDemo) return local(demo.demoFundamentals);
   const { data, error } = await sb()
     .from("fundamentals")
@@ -428,7 +428,7 @@ type BonusRow = {
 };
 
 /** Bônus visíveis, do mais novo ao mais antigo. O aluno recebe só os já liberados (RLS). */
-async function fetchBonuses(): Promise<Bonus[]> {
+export async function fetchBonuses(): Promise<Bonus[]> {
   if (isDemo) return local(demo.demoBonuses);
   const { data, error } = await sb()
     .from("bonuses")
@@ -523,7 +523,7 @@ export async function deleteBonus(id: string) {
 // Biblioteca do Método SEJJA (posições ensinadas nas aulas)
 // ---------------------------------------------------------------------------
 
-async function fetchPositions(): Promise<Position[]> {
+export async function fetchPositions(): Promise<Position[]> {
   if (isDemo) return local(demo.demoPositions);
   const { data, error } = await sb().from("positions").select("id, name, category, steps, common_mistakes").order("name");
   if (error) fail(error, "Não foi possível carregar as técnicas.");

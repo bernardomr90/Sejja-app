@@ -64,7 +64,19 @@ real, use o **Resend** (grátis até 3.000 e-mails por mês):
    - Username: `resend` · Password: a chave criada no Resend
 5. Em **Authentication > Rate Limits**, aumente o limite de e-mails por hora (ex.: 100).
 
-## 5. Ligar o app ao banco (Vercel)
+## 5. Antes de ligar: guardar o que foi gravado no protótipo
+
+O protótipo guarda tudo só no celular de quem gravou. Para levar esse conteúdo ao banco:
+
+1. No celular onde as aulas foram gravadas, abra o app (no mesmo lugar onde gravou: no
+   Safari ou no app instalado na tela de início), entre como professor e vá em **Conta**.
+2. Em **Conteúdo gravado**, toque em **Exportar arquivo** e salve o arquivo em Arquivos ou
+   mande para você mesmo pelo WhatsApp ou e-mail.
+
+O arquivo leva as aulas do Diário, as aulas do programa, os bônus, os Fundamentos e os links
+dos vídeos. Anotações, favoritos e dúvidas de teste não vão.
+
+## 6. Ligar o app ao banco (Vercel)
 
 1. Na Vercel, abra o projeto do app > **Settings > Environment Variables** e crie:
    - `NEXT_PUBLIC_SUPABASE_URL` = a Project URL do passo 1
@@ -73,9 +85,12 @@ real, use o **Resend** (grátis até 3.000 e-mails por mês):
 
 Sem essas variáveis o app roda como protótipo para demonstração (dados só no aparelho).
 
-## 6. Primeiro acesso e lista de alunos
+## 7. Primeiro acesso e lista de alunos
 
 1. Abra o app no celular, entre com o seu e-mail de admin e digite o código recebido.
+   Na aba **Professor > Aulas**, em **Importar do protótipo**, toque em **Deste aparelho**
+   (se for o mesmo celular em que gravou) ou em **Escolher arquivo** (o arquivo do passo 5).
+   O que já existe no banco não muda, e importar de novo não duplica nada.
 2. Na aba **Professor > Acessos**, cole os e-mails dos alunos da turma do piloto, um por
    linha (pode ser `Nome, email`), escolha **Aluno** e toque em **Incluir**.
 3. A lista mostra quem já entrou e o último acesso. Remover um e-mail corta o acesso na hora.
