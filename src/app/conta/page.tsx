@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { PageHeader, SectionTitle } from "@/components/PageHeader";
 import { useSession } from "@/components/AuthProvider";
+import { ExportContent } from "@/components/ContentTransfer";
+import { isStaff } from "@/data/types";
 import { academy } from "@/data/config";
 import { isDemo, queryClient, signOut } from "@/lib/data";
 import { demoReset } from "@/lib/demo";
@@ -44,6 +46,13 @@ export default function AccountPage() {
         </span>
         <span aria-hidden className="text-muted">↗</span>
       </a>
+
+      {isDemo && isStaff(session) && (
+        <>
+          <SectionTitle>Conteúdo gravado</SectionTitle>
+          <ExportContent />
+        </>
+      )}
 
       <SectionTitle>SEJJA</SectionTitle>
       <div className="rounded-2xl border border-line px-5 py-4 text-[14px] leading-relaxed text-stone">

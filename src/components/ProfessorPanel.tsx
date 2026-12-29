@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AccessPanel } from "./AccessPanel";
+import { ImportContent } from "./ContentTransfer";
 import { useSession } from "./AuthProvider";
 import { LessonForm } from "./LessonForm";
 import { QuestionsPanel } from "./QuestionsPanel";
@@ -12,7 +13,7 @@ import { SurveyPanel } from "./SurveyPanel";
 import { WhatsAppButton } from "./WhatsAppButton";
 import { isStaff, type Lesson } from "@/data/types";
 import { formatShortDate } from "@/lib/dates";
-import { deleteLesson, useLessons, useQuestions } from "@/lib/data";
+import { deleteLesson, isDemo, useLessons, useQuestions } from "@/lib/data";
 import { lessonHref } from "@/lib/positions";
 
 type Tab = "aulas" | "duvidas" | "pesquisa" | "acessos";
@@ -58,6 +59,7 @@ export function ProfessorPanel() {
       </nav>
 
       {tab === "aulas" && <LessonsAdmin />}
+      {tab === "aulas" && admin && !isDemo && <ImportContent />}
       {tab === "duvidas" && <QuestionsPanel />}
       {tab === "pesquisa" && <SurveyPanel admin={admin} />}
       {tab === "acessos" && admin && <AccessPanel />}

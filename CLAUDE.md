@@ -36,6 +36,9 @@ nomes dos Fundamentos, a lista de acessos e a pesquisa mensal de exemplo. Os exe
 "Recomeçar demonstração". Cada função de `src/lib/data.ts` escolhe entre Supabase e
 demonstração (`isDemo`); toda função nova precisa dos dois caminhos.
 O modo real abaixo já está pronto e só liga quando as variáveis forem cadastradas na Vercel.
+O que foi gravado no protótipo vai para o banco por `src/lib/transfer.ts`: em /conta o professor
+exporta um arquivo (`ExportContent`), e com o banco ligado o admin importa em Professor > Aulas
+(`ImportContent`: do próprio aparelho ou do arquivo), sem sobrescrever nem duplicar.
 
 Modo real (Fase 2, quando for aberto aos alunos): **login e banco de dados no Supabase** (plano gratuito,
 região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor; o arquivo
