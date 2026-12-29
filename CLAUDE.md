@@ -25,8 +25,14 @@ App da SEJJA, academia boutique de jiu-jitsu e yoga na Lagoa, Rio de Janeiro
 
 ## Fase atual
 
-**Hoje o app publicado é um protótipo para demonstração aos sócios** (não está aberto aos
-alunos). Sem as variáveis do Supabase, ele roda em **modo demonstração**
+**O app publicado está no modo real, com o banco ligado** (Supabase, desde 29/12/2026): login por
+código, dados compartilhados entre todos os aparelhos e o conteúdo do protótipo já importado.
+O envio do código usa o SMTP do Gmail da SEJJA (a troca para o Resend com o domínio sejja.com.br
+fica para depois). **Os dados no banco são reais:** mudança de estrutura vai em
+`supabase/schema.sql` (idempotente) e o trecho novo é passado ao Bernardo para rodar no SQL Editor;
+nunca mandar comando que apague dados.
+
+Sem as variáveis do Supabase (ambiente local, testes), o app roda em **modo demonstração**
 (`src/lib/demo.ts`): entrada sem código com escolha de perfil (aluno ou
 professor; o professor da demonstração entra como `admin` e vê tudo, inclusive Acessos), tudo salvo no próprio aparelho e conteúdo de exemplo fictício em
 `src/data/demo-content.ts` (usado só nesse modo, nunca no banco). **Sem conteúdo técnico
@@ -35,12 +41,11 @@ nomes dos Fundamentos, a lista de acessos e a pesquisa mensal de exemplo. Os exe
 (`DEMO_VERSION`): ao mudá-la, os aparelhos trocam os exemplos e mantêm o que foi criado neles. Em /conta há
 "Recomeçar demonstração". Cada função de `src/lib/data.ts` escolhe entre Supabase e
 demonstração (`isDemo`); toda função nova precisa dos dois caminhos.
-O modo real abaixo já está pronto e só liga quando as variáveis forem cadastradas na Vercel.
-O que foi gravado no protótipo vai para o banco por `src/lib/transfer.ts`: em /conta o professor
-exporta um arquivo (`ExportContent`), e com o banco ligado o admin importa em Professor > Aulas
-(`ImportContent`: do próprio aparelho ou do arquivo), sem sobrescrever nem duplicar.
+A passagem do protótipo para o banco foi feita por `src/lib/transfer.ts` (exportar em /conta no
+modo demonstração, `ExportContent`; importar em Professor > Aulas com o banco ligado,
+`ImportContent`, sem sobrescrever nem duplicar).
 
-Modo real (Fase 2, quando for aberto aos alunos): **login e banco de dados no Supabase** (plano gratuito,
+Modo real: **login e banco de dados no Supabase** (plano gratuito,
 região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor; o arquivo
 é idempotente) e o passo a passo de configuração em `supabase/README.md`.
 - **Acesso:** só entra quem está em `allowed_emails` (um gatilho em `auth.users` recusa o
