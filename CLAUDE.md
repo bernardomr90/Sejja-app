@@ -124,6 +124,8 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   - **Destaque: verde `#8A9A90` (Pantone 5645)**
 - Tipografia da marca: Juturu (texto) e Helvotype (títulos). Enquanto os arquivos
   não estão no projeto, usamos Inter via `next/font` (variável `--font-sans`).
+- Logotipo: a palavra SEJJA no desenho oficial, nunca digitada em fonte (`Logotype` em
+  `src/components/Logo.tsx`; SVGs em `public/brand/sejja-logotipo-*.svg`).
 - Símbolo: dois "J" espelhados formando um tatame (`src/components/Logo.tsx`;
   PNGs oficiais em `public/brand/`).
 
