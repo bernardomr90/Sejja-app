@@ -263,6 +263,23 @@ function Fundamentals({
       <p className="mb-4 text-[13px] leading-relaxed text-muted">
         As posições básicas do Método SEJJA, para quem está começando. Ficam sempre abertas.
       </p>
+      {staff && (
+        <div className="mb-4 rounded-xl border border-line p-4">
+          <p className="text-[13px] leading-relaxed text-stone">
+            Para gravar o passo a passo e o vídeo, abra o fundamento e toque em <span className="text-paper">Editar fundamento</span>, ou
+            use Professor &gt; Aulas &gt; Gravar fundamento.
+          </p>
+          {editing === "novo" ? (
+            <div className="mt-3">
+              <FundamentalForm onDone={() => setEditing(null)} />
+            </div>
+          ) : (
+            <button type="button" onClick={() => setEditing("novo")} className="mt-3 text-[13px] font-medium text-accent">
+              Novo fundamento
+            </button>
+          )}
+        </div>
+      )}
       {list.length === 0 ? (
         <p className="mt-10 text-center text-[14px] text-muted">
           {total === 0 ? "Nenhum fundamento cadastrado." : onlyFavs ? "Nenhum fundamento favorito." : "Nenhum fundamento encontrado."}
@@ -310,20 +327,6 @@ function Fundamentals({
           })}
         </ol>
       )}
-      {staff &&
-        (editing === "novo" ? (
-          <div className="mt-4">
-            <FundamentalForm onDone={() => setEditing(null)} />
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setEditing("novo")}
-            className="mt-4 w-full rounded-xl border border-line py-3 text-[14px] text-stone"
-          >
-            Novo fundamento
-          </button>
-        ))}
     </section>
   );
 }

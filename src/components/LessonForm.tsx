@@ -6,9 +6,9 @@ import { ContentEditor, contentDraft, contentFrom, type ContentState } from "./C
 import { FormError } from "./States";
 import { classNames, coaches } from "@/data/config";
 import type { Lesson } from "@/data/types";
-import { addDays, nowInRio } from "@/lib/dates";
+import { addDays, nowInRio, parseIso, weekStart } from "@/lib/dates";
 import { saveLesson, type LessonDraft } from "@/lib/data";
-import { inProgram, programWeekOf } from "@/lib/program";
+import { inProgram, programWeekOf, weekRangeLabel, weeksForPicker, weeksMatching, type DatedWeek } from "@/lib/program";
 import { slotsOn } from "@/lib/schedule";
 
 const field =
@@ -38,6 +38,10 @@ function coachOf(row: SessionRow | undefined, userName: string | undefined): str
   const list = slotsOn(row.date).find((g) => g.time === row.time && g.name === row.className)?.coaches ?? [];
   return list.find((c) => userName && firstName(c) === firstName(userName)) ?? list[0];
 }
+
+const DAY = 24 * 60 * 60 * 1000;
+const pad = (n: number) => String(n).padStart(2, "0");
+const weekTag = (w: DatedWeek) => `Semana ${pad(w.n)} · ${w.week.theme}`;
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0].toLowerCase();
 
@@ -79,6 +83,11 @@ export function LessonForm({
   // Semana do programa de 16 semanas, pela data da primeira turma marcada.
   const firstDate = sessions.map((x) => x.date).filter(Boolean).sort()[0];
   const programWeek = firstDate && inProgram(firstDate) ? programWeekOf(firstDate) : null;
+  const pickerWeeks = weeksForPicker(today);
+  const cycles = [...new Set(pickerWeeks.map((w) => w.cycle))];
+  const matches = weeksMatching(theme, programWeek?.cycle ?? programWeekOf(today).cycle).filter(
+    (w) => w.start !== programWeek?.start,
+  );
   const [summary, setSummary] = useState(initial?.summary ?? "");
   const [content, setContent] = useState<ContentState>(() => contentFrom(initial?.positions, initial?.videos));
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +105,23 @@ export function LessonForm({
   function addRow() {
     const last = sessions[sessions.length - 1];
     setSessions((rows) => [...rows, suggestedRow(last ? addDays(last.date, 1) : today)]);
+  }
+
+  /** Leva todas as datas para a semana que começa em start, no mesmo dia da semana. */
+  function moveToWeek(start: string) {
+    const base = firstDate ? weekStart(firstDate) : weekStart(today);
+    const delta = Math.round((parseIso(start).getTime() - parseIso(base).getTime()) / DAY);
+    if (delta === 0) return;
+    const rows = sessions.map((r) => {
+      const date = addDays(r.date, delta);
+      const fits = slotsOn(date).some((g) => g.time === r.time && g.name === r.className);
+      return fits || r.custom ? { ...r, date } : { ...suggestedRow(date), key: r.key };
+    });
+    setSessions(rows);
+    if (!coachTouched) {
+      const c = coachOf(rows[0], user?.name);
+      if (c) setCoach(c);
+    }
   }
 
   async function submit(e: React.FormEvent) {
@@ -131,6 +157,28 @@ export function LessonForm({
 
       {/* Dias e turmas */}
       <div>
+        <label className={label} htmlFor="f-week">
+          Semana do programa
+        </label>
+        <select
+          id="f-week"
+          value={programWeek ? programWeek.start : ""}
+          onChange={(e) => e.target.value && moveToWeek(e.target.value)}
+          className={`${field} mb-4`}
+        >
+          {!programWeek && <option value="">Fora do programa</option>}
+          {cycles.map((c) => (
+            <optgroup key={c} label={`Ciclo ${c}`}>
+              {pickerWeeks
+                .filter((w) => w.cycle === c)
+                .map((w) => (
+                  <option key={w.start} value={w.start}>
+                    {weekTag(w)} · {weekRangeLabel(w)}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
         <p className={label}>Quando foi dada</p>
         <ul className="space-y-2">
           {sessions.map((row) => {
@@ -202,6 +250,9 @@ export function LessonForm({
                     <span className="w-9" />
                   </div>
                 )}
+                <p className={`mt-2 px-1 text-[12px] ${inProgram(row.date) ? "text-accent" : "text-muted"}`}>
+                  {inProgram(row.date) ? weekTag(programWeekOf(row.date)) : "Fora do programa (antes do Ciclo 1)"}
+                </p>
               </li>
             );
           })}
@@ -248,6 +299,19 @@ export function LessonForm({
           </select>
         </div>
       </div>
+
+      {matches.length > 0 && (
+        <div className="-mt-3 space-y-1">
+          {matches.map((w) => (
+            <p key={w.start} className="text-[12px] leading-relaxed text-muted">
+              {w.week.theme} é a semana {pad(w.n)} ({weekRangeLabel(w)}).
+              <button type="button" onClick={() => moveToWeek(w.start)} className="ml-1 text-accent">
+                Ir para essa semana
+              </button>
+            </p>
+          ))}
+        </div>
+      )}
 
       <div>
         <label className={label} htmlFor="f-summary">O que foi ensinado</label>

@@ -84,3 +84,32 @@ export function cycleStatus(cycle: number, today: IsoDate): CycleStatus {
 
 /** Chave de uma aula do programa: ciclo, semana e aula ("3-8-2"). */
 export const lessonKey = (cycle: number, week: number, aula: number) => `${cycle}-${week}-${aula}`;
+
+/** Semanas para escolher ao registrar uma aula: do Ciclo 1 até o fim do ciclo seguinte ao de hoje. */
+export function weeksForPicker(today: IsoDate): DatedWeek[] {
+  const last = inProgram(today) ? programWeekOf(today).cycle + 1 : programStartCycle;
+  const out: DatedWeek[] = [];
+  for (let c = programStartCycle; c <= last; c++) out.push(...cycleWeeks(c));
+  return out;
+}
+
+/** "14 a 19/12" ou "30/11 a 5/12". */
+export function weekRangeLabel(w: DatedWeek): string {
+  const [, sm, sd] = w.start.split("-").map(Number);
+  const [, em, ed] = w.end.split("-").map(Number);
+  return sm === em ? `${sd} a ${ed}/${em}` : `${sd}/${sm} a ${ed}/${em}`;
+}
+
+const plain = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+/** Semanas de um ciclo cujo tema contém o texto digitado (sem acento nem maiúscula). */
+export function weeksMatching(text: string, cycle: number): DatedWeek[] {
+  const q = plain(text);
+  if (q.length < 3) return [];
+  return cycleWeeks(cycle).filter((w) => plain(w.week.theme).includes(q) || q.includes(plain(w.week.theme)));
+}

@@ -72,7 +72,8 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   sem passos nem vídeo.
 - **Técnicas tem duas partes:** **Fundamentos** (posições básicas fixas para o aluno novo,
   sempre abertas, em ordem; o professor edita e inclui novos; tabela `fundamentals`, RPC
-  `save_fundamental`) e **Do ciclo** (as posições das aulas do programa, do diário e dos bônus).
+  `save_fundamental`) (o professor grava em Professor > Aulas > Gravar fundamento, `FundamentalsAdmin`,
+  ou em Técnicas > Fundamentos) e **Do ciclo** (as posições das aulas do programa, do diário e dos bônus).
 - **Pesquisa de satisfação:** por aula (um toque: entendi bem / em parte / não entendi,
   com as posições confusas) e mensal da academia (NPS + perguntas abertas). Professores
   só veem agregados pelas views; o nome do aluno só aparece se ele autorizar contato.
@@ -95,6 +96,9 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   Numeração: o ciclo que começou em 2/11/2026 é o **Ciclo 1** (`programStartCycle`), o
   primeiro; não há ciclo antes dele (aulas do Diário com data anterior ficam sem semana do
   programa). Semanas que já passaram abrem assim que a aula é salva.
+- **Registrar aula (Diário):** o formulário mostra a semana do programa de cada data, tem um seletor
+  "Semana do programa" (tema e datas) que move as datas para a semana escolhida e, ao digitar um tema
+  do ciclo, sugere ir para a semana dele (`weeksForPicker`, `weeksMatching` em `src/lib/program.ts`).
 - **Liberação de cada aula:** no fim do último dia dela, quando termina o último horário da
   grade naquele dia (hoje: Aula 1 terça 21:00, Aula 2 quinta 21:00, Aula 3 sexta 20:30). O app
   calcula (`lessonReleaseOf` em `src/lib/program.ts`) e grava em `release_at` ao salvar; o RLS
