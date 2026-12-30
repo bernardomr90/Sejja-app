@@ -17,7 +17,16 @@ const lines = (s: string) =>
     .filter(Boolean);
 
 /** Cria ou edita um fundamento: nome, categoria, passo a passo, erros comuns e vídeo. */
-export function FundamentalForm({ initial, onDone }: { initial?: Fundamental; onDone: () => void }) {
+export function FundamentalForm({
+  initial,
+  onDone,
+  onCancel,
+}: {
+  initial?: Fundamental;
+  onDone: () => void;
+  /** Sem ele, Cancelar também chama onDone. */
+  onCancel?: () => void;
+}) {
   const p = initial?.position;
   const [name, setName] = useState(p?.name ?? "");
   const [category, setCategory] = useState<PositionCategory>(p?.category ?? "Base");
@@ -105,7 +114,7 @@ export function FundamentalForm({ initial, onDone }: { initial?: Fundamental; on
         >
           {busy ? "Salvando..." : "Salvar fundamento"}
         </button>
-        <button type="button" onClick={onDone} className="rounded-xl border border-line px-4 py-3.5 text-[15px] text-stone">
+        <button type="button" onClick={onCancel ?? onDone} className="rounded-xl border border-line px-4 py-3.5 text-[15px] text-stone">
           Cancelar
         </button>
       </div>

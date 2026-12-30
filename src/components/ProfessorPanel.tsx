@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AccessPanel } from "./AccessPanel";
 import { ImportContent } from "./ContentTransfer";
 import { useSession } from "./AuthProvider";
+import { FundamentalsAdmin } from "./FundamentalsAdmin";
 import { LessonForm } from "./LessonForm";
 import { QuestionsPanel } from "./QuestionsPanel";
 import { Empty, ErrorBox, Loading } from "./States";
@@ -17,7 +18,7 @@ import { deleteLesson, isDemo, useLessons, useQuestions } from "@/lib/data";
 import { lessonHref } from "@/lib/positions";
 
 type Tab = "aulas" | "duvidas" | "pesquisa" | "acessos";
-type Mode = { kind: "list" } | { kind: "new" } | { kind: "edit" | "duplicate"; lesson: Lesson } | { kind: "done"; id: string };
+type Mode = { kind: "list" } | { kind: "new" } | { kind: "fundamentals" } | { kind: "edit" | "duplicate"; lesson: Lesson } | { kind: "done"; id: string };
 
 export function ProfessorPanel() {
   const user = useSession();
@@ -90,6 +91,8 @@ function LessonsAdmin() {
     );
   }
 
+  if (mode.kind === "fundamentals") return <FundamentalsAdmin onBack={() => setMode({ kind: "list" })} />;
+
   if (mode.kind === "done") {
     const lesson = lessons.data?.find((l) => l.id === mode.id);
     return (
@@ -132,6 +135,23 @@ function LessonsAdmin() {
         </span>
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-xl text-paper" aria-hidden>
           +
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          setMode({ kind: "fundamentals" });
+          top();
+        }}
+        className="mt-3 flex w-full items-center justify-between rounded-2xl border border-line px-5 py-4 text-left"
+      >
+        <span>
+          <span className="block text-[15px] font-semibold">Gravar fundamento</span>
+          <span className="mt-0.5 block text-[13px] text-muted">Posições básicas para o aluno novo: passo a passo e vídeo</span>
+        </span>
+        <span className="text-[18px] text-muted" aria-hidden>
+          ›
         </span>
       </button>
 
