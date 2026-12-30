@@ -79,6 +79,9 @@ região São Paulo). O banco está em `supabase/schema.sql` (rodar no SQL Editor
   só veem agregados pelas views; o nome do aluno só aparece se ele autorizar contato.
   Comparação entre professores: só admin.
 - **Aviso aos alunos:** pelo WhatsApp da turma (botão com mensagem pronta), não por push.
+  No iPhone, link nunca abre o app instalado (abre no navegador, com login separado): a mensagem
+  orienta a abrir pelo ícone, /entrar no navegador mostra esse aviso (`InstalledHint`) e, depois do
+  login, o `AuthGate` volta à página do link (`sejja.volta` no sessionStorage).
 - **Dúvidas ao professor:** o aluno pergunta na página da aula do Diário, de cada aula aberta do
   programa e de cada bônus liberado (tabela `questions`, com uma origem só: `lesson_id`,
   `program_lesson_id` ou `bonus_id`). Só o professor vê a dúvida; a resposta pode virar pública,

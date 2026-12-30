@@ -7,8 +7,8 @@ export function lessonMessage(lesson: Lesson, session: LessonSession, origin: st
   const day = `${formatWeekday(session.date).toLowerCase()}, ${formatShortDate(session.date)}`;
   const lines = [`Aula de ${day} · ${session.className}`, `Tema: ${lesson.theme}`];
   if (lesson.positions.length) lines.push(`Posições: ${lesson.positions.map((p) => p.name).join(", ")}`);
-  lines.push("", `Veja o que foi ensinado${lesson.videos.length ? " e o vídeo" : ""} no app:`);
-  lines.push(`${origin}${lessonHref(lesson.id, session.id)}`);
+  lines.push("", `Veja o que foi ensinado${lesson.videos.length ? " e o vídeo" : ""} no app: abra pelo ícone SEJJA na tela de início, em Aulas.`);
+  lines.push("", "Ainda não instalou? Acesse:", `${origin}${lessonHref(lesson.id, session.id)}`);
   return lines.join("\n");
 }
 

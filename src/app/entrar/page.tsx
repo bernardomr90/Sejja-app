@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Logotype, Symbol } from "@/components/Logo";
 import { academy } from "@/data/config";
 import type { Role } from "@/data/types";
@@ -9,6 +9,30 @@ import { demoSignIn } from "@/lib/demo";
 
 const input =
   "w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-[16px] text-paper placeholder:text-muted focus:border-graphite focus:outline-none";
+
+/** Aberto como app instalado (Tela de Início), e não no navegador. */
+function isInstalledApp(): boolean {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+/**
+ * No iPhone, link (ex.: do WhatsApp) sempre abre no navegador, que não compartilha o login com o
+ * app instalado. Aqui o aluno entende isso e pode voltar ao app pelo ícone.
+ */
+function InstalledHint() {
+  const [show, setShow] = useState(false);
+  useEffect(() => setShow(!isInstalledApp()), []);
+  if (!show) return null;
+  return (
+    <p className="mt-10 rounded-xl border border-line px-4 py-3 text-[13px] leading-relaxed text-stone">
+      <span className="text-paper">Já instalou o app?</span> Feche esta página e abra pelo ícone SEJJA na tela de início: lá
+      você já está conectado.
+    </p>
+  );
+}
 
 export default function SignInPage() {
   return isDemo ? <DemoSignIn /> : <CodeSignIn />;
@@ -20,7 +44,8 @@ function Brand({ children }: { children: React.ReactNode }) {
       <div className="mt-16 flex flex-1 flex-col">
         <Symbol className="h-12 w-auto self-start text-paper" />
         <Logotype className="mt-6 h-[14px] w-auto self-start text-paper" />
-        <h1 className="mt-14 text-[34px] font-semibold leading-[1.08] tracking-[-0.02em]">
+        <InstalledHint />
+        <h1 className="mt-10 text-[34px] font-semibold leading-[1.08] tracking-[-0.02em]">
           O que você aprendeu, aula a aula.
         </h1>
         {children}
@@ -156,7 +181,8 @@ function CodeSignIn() {
       <div className="mt-16 flex flex-1 flex-col">
         <Symbol className="h-12 w-auto self-start text-paper" />
         <Logotype className="mt-6 h-[14px] w-auto self-start text-paper" />
-        <h1 className="mt-14 text-[34px] font-semibold leading-[1.08] tracking-[-0.02em]">
+        <InstalledHint />
+        <h1 className="mt-10 text-[34px] font-semibold leading-[1.08] tracking-[-0.02em]">
           O que você aprendeu, aula a aula.
         </h1>
         <p className="mt-4 text-[15px] leading-relaxed text-stone">

@@ -8,6 +8,21 @@ import { queryClient, signOut } from "@/lib/data";
 
 const PUBLIC = ["/entrar"];
 
+/** Endereço pedido antes do login (ex.: o link da aula no WhatsApp), para voltar a ele depois. */
+const BACK_KEY = "sejja.volta";
+
+function rememberTarget() {
+  const target = window.location.pathname + window.location.search;
+  // Só caminhos internos; nunca outro site.
+  if (target.startsWith("/") && !target.startsWith("//") && target !== "/") sessionStorage.setItem(BACK_KEY, target);
+}
+
+function takeTarget(): string {
+  const target = sessionStorage.getItem(BACK_KEY);
+  sessionStorage.removeItem(BACK_KEY);
+  return target && target.startsWith("/") && !target.startsWith("//") && !target.startsWith("/entrar") ? target : "/";
+}
+
 function Notice({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
     <div className="pt-safe flex min-h-dvh flex-col justify-center pb-16">
@@ -19,7 +34,7 @@ function Notice({ title, text, children }: { title: string; text: string; childr
   );
 }
 
-/** Sem login, manda para /entrar. Com login, /entrar volta para o início. */
+/** Sem login, manda para /entrar. Com login, /entrar volta para a página pedida ou para o início. */
 export function AuthGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -27,8 +42,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const isPublic = PUBLIC.includes(pathname);
 
   useEffect(() => {
-    if (auth.status === "signedOut" && !isPublic) router.replace("/entrar");
-    if (auth.status === "signedIn" && isPublic) router.replace("/");
+    if (auth.status === "signedOut" && !isPublic) {
+      rememberTarget();
+      router.replace("/entrar");
+    }
+    if (auth.status === "signedIn" && isPublic) router.replace(takeTarget());
   }, [auth.status, isPublic, router]);
 
   switch (auth.status) {
